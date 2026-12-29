@@ -4,7 +4,15 @@ import { fail } from "@/lib/server/http";
 import { collections } from "@/lib/server/db";
 import { can } from "@/lib/permissions";
 import { OrderFailure } from "@/lib/server/orders";
-import { answerPrompt, PLANNER_PROMPT, runQuery, type QueryRequest } from "@/lib/server/assistant";
+import {
+  answerPrompt,
+  PLANNER_PROMPT,
+  fallbackQueries,
+  planFromQuestion,
+  sanitiseQueries,
+  runQuery,
+  type QueryRequest,
+} from "@/lib/server/assistant";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -79,9 +87,12 @@ export async function POST(request: Request) {
     let promptTokens = 0;
     let completionTokens = 0;
 
-    // Step 1: let the model pick which of our fixed queries it needs.
-    let queries: QueryRequest[] = [];
-    try {
+    // Step 1: work out which of the fixed queries the question needs. The
+    // common questions are settled on keywords without spending a model call;
+    // the rest go to the planner, and if that comes back with nothing usable
+    // we still answer from real data instead of saying the data is missing.
+    let queries = planFromQuestion(question);
+    if (!queries) try {
       const planResponse = await callWithFallback({
         messages: [
           { role: "system", content: PLANNER_PROMPT },
@@ -95,11 +106,12 @@ export async function POST(request: Request) {
       promptTokens += plan.usage?.prompt_tokens ?? 0;
       completionTokens += plan.usage?.completion_tokens ?? 0;
       const parsed = JSON.parse(plan.choices?.[0]?.message?.content ?? "{}");
-      queries = Array.isArray(parsed.queries) ? parsed.queries.slice(0, 3) : [];
+      queries = sanitiseQueries(parsed.queries);
     } catch (error) {
       if ((error as Error & { status?: number }).status === 503) throw error;
-      queries = [{ name: "low_stock", limit: 8 }];
+      queries = [];
     }
+    if (queries.length === 0) queries = fallbackQueries();
 
     // Step 2: run them, always inside this company and role.
     const data = [];
@@ -131,6 +143,7 @@ export async function POST(request: Request) {
     const stream = new ReadableStream({
       async start(controller) {
         const reader = upstream.getReader();
+        let status: "ok" | "error" = "ok";
         try {
           while (true) {
             const { done, value } = await reader.read();
@@ -156,8 +169,20 @@ export async function POST(request: Request) {
               }
             }
           }
+        } catch (error) {
+          // The model dropped the connection halfway through. Say so in the
+          // chat instead of leaving a sentence hanging with no explanation.
+          console.error("Assistant stream failed", error);
+          status = "error";
+          controller.enqueue(
+            encoder.encode("\n\nThe assistant was cut off before it finished. Ask again in a moment."),
+          );
         } finally {
-          controller.close();
+          try {
+            controller.close();
+          } catch {
+            // Already closed; nothing to do.
+          }
           const { assistantUsage } = await collections();
           await assistantUsage.insertOne({
             companyId: actor.companyId,
@@ -167,7 +192,7 @@ export async function POST(request: Request) {
             completionTokens,
             totalTokens: promptTokens + completionTokens,
             latencyMs: Date.now() - started,
-            status: "ok",
+            status,
             createdAt: new Date(),
           });
         }
