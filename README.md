@@ -4,9 +4,26 @@ A small retail operations suite for distributors that supply products to retail 
 
 Built for the Epigroww Senior Full Stack Developer assignment.
 
-- Live app: `<filled in after deploy>`
-- Brand page: `<live-url>/brand`
+- Live app: https://kestrel-suite.vercel.app
+- Brand page: https://kestrel-suite.vercel.app/brand
 - Demo logins: see [Demo accounts](#demo-accounts)
+
+## Screenshots
+
+Every screenshot below is the deployed app on Vercel, signed in as the Aarambh admin, with the seeded data.
+
+| | |
+| --- | --- |
+| ![Sign in](docs/screenshots/login.png) | ![Dashboard](docs/screenshots/dashboard.png) |
+| Sign in, with the demo logins for both companies | Suite home: live numbers for the signed-in company |
+| ![Inventory](docs/screenshots/inventory.png) | ![Product detail](docs/screenshots/product-detail.png) |
+| Kestrel Stock: every product, both warehouses, available and reserved side by side | A product, its stock by warehouse, and the movements that changed it |
+| ![Orders](docs/screenshots/orders.png) | ![Order detail](docs/screenshots/order-detail.png) |
+| Kestrel Orders: status tabs, sortable columns, server-side paging | One order: lines with the price they were placed at, and the full timeline |
+| ![New order](docs/screenshots/new-order.png) | ![Customers](docs/screenshots/customers.png) |
+| Creating an order as sales | Retail customers and what they have bought |
+| ![Assistant](docs/screenshots/assistant.png) | |
+| The assistant answering a stock question from the live database | |
 
 ## What it does
 
@@ -155,7 +172,7 @@ The test file covers: approval reserves, dispatch deducts, rejection touches not
 
 ## Known gaps
 
-- The assistant's planner is a single extra model call per question; a rate-limited free model can still refuse, in which case the UI shows the provider's message rather than an answer.
+- The assistant's planner is a single extra model call per question: the model picks from the five fixed queries and a second call writes the answer. On a free model it is mostly right but not always, for example "how many orders are in each status?" sometimes returns a planner response with no query, and then the answer says the data is missing instead of the counts. The fix is a deterministic keyword pass in front of the planner, which I have not built.
 - `stock.adjust` lets an admin or warehouse user add or remove units with a free-text reason. There is no approval step for corrections, which a real system would want.
 - Order editing after submission is not implemented: an order is created, submitted, and then only moves forward or gets cancelled.
 - No pagination on the customer list (48 rows in the seed), and the assistant caps its result sets at 20 rows.
@@ -175,6 +192,7 @@ src/
   lib/
     server/             db, session, permissions checks, stock, orders, queries, assistant
     types.ts            domain types shared by server and client
+docs/screenshots/       screenshots used above
 scripts/
   seed.ts               two companies, catalogue, warehouses, order history
   smoke.mjs             end-to-end pass over the built app
