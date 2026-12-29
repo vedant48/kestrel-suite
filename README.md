@@ -1,0 +1,183 @@
+# Kestrel
+
+A small retail operations suite for distributors that supply products to retail stores. One login, two connected apps (Kestrel Stock and Kestrel Orders), an assistant that answers questions from the live database, and a public brand page for a D2C label (Aurea).
+
+Built for the Epigroww Senior Full Stack Developer assignment.
+
+- Live app: `<filled in after deploy>`
+- Brand page: `<live-url>/brand`
+- Demo logins: see [Demo accounts](#demo-accounts)
+
+## What it does
+
+**Suite home.** One login for the whole suite, an app switcher between Stock and Orders, and a dashboard with live numbers: order value for the last 30 days, orders waiting for approval, approved orders waiting to be packed, products below their reorder level, order counts by status, top products, and the newest stock movements.
+
+**Kestrel Stock.** Products with SKU, price and reorder level, stocked across two warehouses. Every warehouse shows available and reserved units separately. Every change writes a stock movement with who did it, when, why, how many units, and the balance after. Search, category filter and pagination all run on the server.
+
+**Kestrel Orders.** Retail store customers, and orders with several products. Sales creates and submits; admin approves or rejects; warehouse packs and dispatches; anyone with the right role marks delivery. Each order carries a timeline: draft, submitted, approved, packed, dispatched, delivered, with rejected and cancelled sitting outside the happy path.
+
+**The rules that connect both apps** (section D of the brief, and the part to read first in the code):
+
+| Event | Stock effect |
+| --- | --- |
+| Approving an order | Reserves its units: `available` goes down, `reserved` goes up |
+| Dispatching a packed order | Deducts the reservation: `reserved` goes down |
+| Rejecting a submitted order | Nothing, because a submitted order never reserved anything |
+| Cancelling an approved or packed order | Releases the reservation: `reserved` down, `available` up |
+
+Stock can never go below zero, two approvals racing for the last units cannot both succeed, a repeated click or retried request cannot reserve or deduct twice, and a failure halfway through an approval leaves nothing behind.
+
+**Assistant.** A chat inside the suite. It answers from the real database, streams its reply, logs tokens per request, and follows the same company and role limits as the person asking. It cannot invent data because it does not write queries: it picks from a fixed set of server-side queries (`src/lib/server/assistant.ts`), and each of those already scopes every read to the caller's company and role.
+
+**Aurea.** A public brand page for an invented candle label, in the same project, with GSAP scroll work (a pinned "ritual" section, reveal and parallax on the hero) that is skipped entirely when the visitor prefers reduced motion.
+
+## Stack
+
+- Next.js 16 (App Router, server components for reads, route handlers for writes), TypeScript
+- MongoDB (official driver, no ODM) with multi-document transactions
+- Auth.js v5 (NextAuth) with a credentials provider and JWT sessions
+- Tailwind CSS 4 with a small design-token theme, hand-rolled shadcn-style primitives, TanStack Table for the data tables, lucide icons
+- GSAP + ScrollTrigger for the brand page
+- OpenRouter for the assistant (free model, configurable)
+- Vitest + `mongodb-memory-server` for tests, plus an end-to-end smoke script (`scripts/smoke.mjs`)
+- Deployed on Vercel, database on MongoDB Atlas free tier
+
+## Architecture
+
+```
+Browser
+  |
+  +- /login -------------> Auth.js credentials provider ---> users collection (bcrypt)
+  |
+  +- /dashboard, /inventory, /orders, /customers, /assistant
+  |      server components --> src/lib/server/queries.ts --> MongoDB (company-scoped reads)
+  |
+  +- /api/* (route handlers) --> requireActor() --> can(role, capability)?
+  |                                  |
+  |                                  +- orders: createOrder / approve / pack / dispatch / deliver / cancel
+  |                                  |      -> src/lib/server/orders.ts (state machine, transactions)
+  |                                  |            -> src/lib/server/stock.ts (atomic stock primitives)
+  |                                  |
+  |                                  +- stock: adjustStock (inbound / correction)
+  |
+  +- /api/assistant --> planner (OpenRouter) --> fixed queries (company + role scoped) --> streamed answer
+  |
+  +- /brand --> public landing page (GSAP)
+```
+
+The session is the only place a company or a role comes from. No route handler trusts a company id or a role from the request body.
+
+## Database design
+
+All collections are keyed by `companyId` so every query can be scoped:
+
+| Collection | What it holds | Indexes that matter |
+| --- | --- | --- |
+| `companies` | one row per tenant | - |
+| `users` | name, email, bcrypt hash, role, `companyId` | unique `email`, (`companyId`, `role`) |
+| `warehouses` | name, code, city | unique (`companyId`, `code`) |
+| `products` | SKU, name, category, price, reorder level | unique (`companyId`, `sku`), (`companyId`, `name`), (`companyId`, `category`) |
+| `stock` | `available` and `reserved` per product per warehouse | unique (`companyId`, `productId`, `warehouseId`), (`companyId`, `available`) |
+| `stockMovements` | one row per change: type, deltas, balances after, reason, actor, order | (`companyId`, `createdAt`), (`companyId`, `productId`, `createdAt`), (`companyId`, `orderId`) |
+| `customers` | retail stores | (`companyId`, `name`) |
+| `orders` | items with the price captured at creation, status, timeline, totals | unique (`companyId`, `orderNumber`), (`companyId`, `status`, `createdAt`), (`companyId`, `createdAt`), (`companyId`, `customerId`) |
+| `assistantUsage` | model, tokens, latency, status per request | (`companyId`, `createdAt`) |
+
+Two numbers per stock row instead of one is the decision the whole assignment rests on. `available` is what can still be promised; `reserved` is already promised to an approved order but still on the shelf. Dispatch moves units out of `reserved`, cancellation moves them back to `available`, and nothing ever has to recompute a balance from history.
+
+## How the stock rules are enforced
+
+Everything lives in `src/lib/server/stock.ts` and `src/lib/server/orders.ts`.
+
+1. **One conditional update per change.** Reserving is a single `findOneAndUpdate` with the filter `available >= quantity` and the update `$inc: { available: -quantity, reserved: +quantity }`. MongoDB applies the filter and the increment as one atomic operation on one document, so two approvals racing for the last five units cannot both match: the loser's filter no longer matches and it gets a clear message instead of a negative shelf.
+2. **The status change is claimed the same way.** Moving an order from `submitted` to `approved` is a `findOneAndUpdate` filtered on the current status. A double click, a retried request, or a second person clicking at the same moment matches no document the second time, and the API answers "already approved" instead of reserving again.
+3. **The claim and the stock change share one transaction.** `approve`, `dispatch` and `cancel` run their stock steps inside `session.withTransaction`. If one line of a three-line order is short, the other two reservations are rolled back with it, the order stays `submitted`, and no movement rows are written.
+4. **Every change is written down.** Each primitive also inserts a `stockMovements` row with the deltas, the balances after, the reason, the actor and the order, inside the same transaction.
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env        # fill in the values below
+npm run seed                # two companies, 300 products, 2,200 orders
+npm run dev
+```
+
+`.env`:
+
+```
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
+MONGODB_DB=kestrel
+AUTH_SECRET=<32+ random characters>
+OPENROUTER_API_KEY=<key from openrouter.ai>
+OPENROUTER_MODEL=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+```
+
+The database needs to be a replica set for transactions. Atlas is one by default; a local `mongod` needs `--replSet`. The tests do not need any of this: they start their own in-memory replica set.
+
+## Demo accounts
+
+Every account uses the password `Kestrel@2027`.
+
+| Company | Role | Email |
+| --- | --- | --- |
+| Aarambh Distributors | Admin | admin@aarambh.test |
+| Aarambh Distributors | Sales | sales@aarambh.test |
+| Aarambh Distributors | Warehouse | warehouse@aarambh.test |
+| Nila Supply Co | Admin | admin@nila.test |
+| Nila Supply Co | Sales | sales@nila.test |
+| Nila Supply Co | Warehouse | warehouse@nila.test |
+
+The two companies are separate tenants: signing in as Nila never shows Aarambh's products, orders or customers.
+
+## Checks
+
+```bash
+npm run test        # the stock rules against a real in-memory MongoDB replica set
+npm run typecheck   # TypeScript, no emit
+npm run lint        # ESLint
+npm run build       # production build
+npm run smoke       # boots the built app, signs in as each role and walks an order end to end
+```
+
+The test file covers: approval reserves, dispatch deducts, rejection touches nothing, cancellation releases (from approved and from packed), a short line rolls the whole approval back, two simultaneous approvals for the last units leave exactly one winner, repeated approve and repeated dispatch are no-ops, another company's admin cannot read or approve the order, and a stock adjustment cannot take a shelf below zero.
+
+`npm run smoke` is the same rules through the real HTTP surface: it seeds a database, starts the built server, signs in as admin, sales and warehouse, takes an order from draft to delivered while checking the stock numbers after each step, and confirms the other company gets a 404.
+
+## Decisions worth knowing
+
+- **No ODM.** The driver keeps the conditional updates visible. An ODM would hide exactly the operations the assignment is about.
+- **The assistant cannot write queries.** It picks from five fixed queries and the answer is built from their results. A free model cannot leak another tenant's data through a clever prompt, and cannot invent a number.
+- **Prices are copied onto the order** when it is created, so a later catalogue change never rewrites an order that has already gone out.
+- **`reserved` is a column, not a calculation.** It makes dispatch and cancellation single-document updates instead of scans over order history.
+- **Permissions live in one map** (`src/lib/permissions.ts`) and every route handler asks it. The UI hides buttons with the same map, but hiding is never the guard.
+- **Free tiers everywhere.** Atlas M0, Vercel hobby, OpenRouter free model. No paid service is required to run this.
+
+## Known gaps
+
+- The assistant's planner is a single extra model call per question; a rate-limited free model can still refuse, in which case the UI shows the provider's message rather than an answer.
+- `stock.adjust` lets an admin or warehouse user add or remove units with a free-text reason. There is no approval step for corrections, which a real system would want.
+- Order editing after submission is not implemented: an order is created, submitted, and then only moves forward or gets cancelled.
+- No pagination on the customer list (48 rows in the seed), and the assistant caps its result sets at 20 rows.
+- Atlas network access is open (`0.0.0.0/0`) because Vercel's serverless IPs are not fixed. A production deployment would use Atlas private endpoints.
+- The brand page is a landing page only: no cart, no checkout, no CMS.
+
+## Project layout
+
+```
+src/
+  app/
+    (suite)/            authenticated app: dashboard, inventory, orders, customers, assistant
+    api/                route handlers (auth, products, stock, orders, customers, assistant)
+    brand/              public Aurea landing page
+    login/              sign-in screen and server action
+  components/           shell, data table, ui primitives, brand motion
+  lib/
+    server/             db, session, permissions checks, stock, orders, queries, assistant
+    types.ts            domain types shared by server and client
+scripts/
+  seed.ts               two companies, catalogue, warehouses, order history
+  smoke.mjs             end-to-end pass over the built app
+tests/
+  stock.test.ts         the section D rules
+```
