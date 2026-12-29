@@ -44,7 +44,7 @@ Every screenshot below is the deployed app on Vercel, signed in as the Aarambh a
 
 Stock can never go below zero, two approvals racing for the last units cannot both succeed, a repeated click or retried request cannot reserve or deduct twice, and a failure halfway through an approval leaves nothing behind.
 
-**Assistant.** A chat inside the suite. It answers from the real database, streams its reply, logs tokens per request, and follows the same company and role limits as the person asking. It cannot invent data because it does not write queries: it picks from a fixed set of server-side queries (`src/lib/server/assistant.ts`), and each of those already scopes every read to the caller's company and role.
+**Assistant.** A chat inside the suite. It answers from the real database, streams its reply, logs tokens per request, and follows the same company and role limits as the person asking. It cannot invent data because it does not write queries: it picks from a fixed set of server-side queries (`src/lib/server/assistant.ts`), and each of those already scopes every read to the caller's company and role. The questions people actually ask ("how many orders are in each status", "which products will run out first", "pending orders above 50,000") are matched on keywords before any model call, so they cost nothing and cannot come back empty; everything else goes to the planner model, which may only name one of the five queries.
 
 **Aurea.** A public brand page for an invented candle label, in the same project, with GSAP scroll work (a pinned "ritual" section, reveal and parallax on the hero) that is skipped entirely when the visitor prefers reduced motion.
 
@@ -172,7 +172,7 @@ The test file covers: approval reserves, dispatch deducts, rejection touches not
 
 ## Known gaps
 
-- The assistant's planner is a single extra model call per question: the model picks from the five fixed queries and a second call writes the answer. On a free model it is mostly right but not always, for example "how many orders are in each status?" sometimes returns a planner response with no query, and then the answer says the data is missing instead of the counts. The fix is a deterministic keyword pass in front of the planner, which I have not built.
+- The assistant answers the common questions from keywords and the rest through a planner model. On a free model the planner is mostly right but not always: an unfamiliar question can still come back with no query, and then the assistant falls back to two default queries (low stock and order counts) and says plainly what it does not know. A paid model would be more reliable; the alternative is a wider set of keyword rules, which stops scaling once questions get specific.
 - `stock.adjust` lets an admin or warehouse user add or remove units with a free-text reason. There is no approval step for corrections, which a real system would want.
 - Order editing after submission is not implemented: an order is created, submitted, and then only moves forward or gets cancelled.
 - No pagination on the customer list (48 rows in the seed), and the assistant caps its result sets at 20 rows.
