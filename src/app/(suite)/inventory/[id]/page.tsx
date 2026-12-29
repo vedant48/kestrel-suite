@@ -87,9 +87,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               <li key={row._id?.toHexString()} className="px-5 py-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13px] capitalize text-chalk">{row.type}</span>
-                  <span className={row.availableDelta >= 0 ? "text-[13px] text-mint" : "text-[13px] text-rose"}>
-                    {row.availableDelta >= 0 ? "+" : ""}
-                    {row.availableDelta}
+                  <span className={row.availableDelta !== 0 ? (row.availableDelta > 0 ? "text-[13px] text-mint" : "text-[13px] text-rose") : "text-[13px] text-dim"}>
+                    {row.availableDelta !== 0
+                      ? `${row.availableDelta > 0 ? "+" : ""}${row.availableDelta}`
+                      : `${row.reservedDelta} reserved`}
                   </span>
                 </div>
                 <p className="mt-0.5 text-[11px] text-dim">
