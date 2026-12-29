@@ -143,10 +143,21 @@ export default async function DashboardPage() {
                     {row.type} · {row.warehouseCode}
                   </p>
                 </div>
-                <span className={row.availableDelta >= 0 ? "text-sm text-mint" : "text-sm text-rose"}>
-                  {row.availableDelta >= 0 ? "+" : ""}
-                  {row.availableDelta}
-                </span>
+                {/*
+                  A reserve or a dispatch never touches available stock: it only
+                  moves units in or out of reserved. Showing "+0" there looked
+                  like a bug, so show whichever number actually moved.
+                */}
+                {row.availableDelta !== 0 ? (
+                  <span className={row.availableDelta > 0 ? "text-sm text-mint" : "text-sm text-rose"}>
+                    {row.availableDelta > 0 ? "+" : ""}
+                    {row.availableDelta}
+                  </span>
+                ) : (
+                  <span className="text-sm text-rose">
+                    {row.reservedDelta} reserved
+                  </span>
+                )}
               </li>
             ))}
           </ul>
