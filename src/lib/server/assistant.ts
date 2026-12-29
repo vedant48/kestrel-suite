@@ -186,6 +186,104 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
   }
 }
 
+/**
+ * A first pass that does not need the model.
+ *
+ * The planner below is a free model, and on a question it has seen a hundred
+ * times ("how many orders are in each status?") it still sometimes comes back
+ * with no query at all, which left the assistant answering "the data does not
+ * include that" to a question the database answers in one group-by. So the
+ * common questions are matched on keywords first and answered from the fixed
+ * queries directly. Anything that does not match goes to the planner exactly
+ * as before, and the planner is still the only thing that reads free-form
+ * questions.
+ *
+ * Order matters: the first rule that matches wins, so the narrower rules sit
+ * above the wider ones.
+ */
+const INTENTS: { test: RegExp; and?: RegExp; build: (question: string) => QueryRequest[] }[] = [
+  {
+    // "how many orders are in each status", "orders by status", "status breakdown"
+    test: /\bstatus(es)?\b/i,
+    and: /\border/i,
+    build: (question) => [{ name: "orders_by_status", days: windowFrom(question) }],
+  },
+  {
+    // "what sold the most", "best sellers", "top products"
+    test: /\b(best|top|most)\b[^?]*\b(sell|selling|sold|product|products|moving)\b|\bsold the most\b/i,
+    build: (question) => [{ name: "top_products", days: windowFrom(question), limit: 8 }],
+  },
+  {
+    // "which products will run out first", "what is low on stock", "below reorder level"
+    test: /\b(run out|ran out|running out|out of stock|low stock|low on stock|reorder|restock|shortage|running low)\b/i,
+    build: () => [{ name: "low_stock", limit: 10 }],
+  },
+  {
+    // "pending orders above 50000", "what is waiting for approval"
+    test: /\b(pending|awaiting|waiting)\b/i,
+    build: (question) => [
+      {
+        name: "pending_orders",
+        status: /\bapprov/i.test(question) ? "submitted" : /\bpack/i.test(question) ? "approved" : "submitted",
+        ...(minTotalFrom(question) ? { minTotal: minTotalFrom(question) } : {}),
+        limit: 10,
+      },
+    ],
+  },
+];
+
+/** "last 7 days", "in 90 days", "this month" -> a window the queries understand. */
+function windowFrom(question: string) {
+  const days = question.match(/(\d{1,3})\s*day/i);
+  if (days) return Math.min(Math.max(Number(days[1]), 1), 365);
+  if (/\b(today|24 hours)\b/i.test(question)) return 1;
+  if (/\b(this|last) week\b/i.test(question)) return 7;
+  if (/\b(this|last) month\b/i.test(question)) return 30;
+  return 30;
+}
+
+/** "above 50,000", "over ₹50000" -> 50000. */
+function minTotalFrom(question: string) {
+  const match = question.match(/(?:above|over|more than|greater than|at least)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)/i);
+  if (!match) return undefined;
+  const value = Number(match[1].replace(/,/g, ""));
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/** Returns the queries a keyword rule settles, or null when the planner should decide. */
+export function planFromQuestion(question: string): QueryRequest[] | null {
+  // A question about one specific order ("status of KO-2026-1100") is not the
+  // status breakdown, and there is no per-order query in the catalogue, so let
+  // the planner see it and answer honestly rather than showing it counts.
+  if (/\bKO-\d{4}-\d+/i.test(question)) return null;
+  for (const intent of INTENTS) {
+    if (!intent.test.test(question)) continue;
+    if (intent.and && !intent.and.test(question)) continue;
+    return intent.build(question);
+  }
+  return null;
+}
+
+/** The model is allowed to name a query, never to invent one. */
+export function sanitiseQueries(input: unknown): QueryRequest[] {
+  if (!Array.isArray(input)) return [];
+  const known = new Set(QUERY_CATALOGUE.map((entry) => entry.name));
+  return input
+    .filter((entry): entry is QueryRequest => Boolean(entry) && typeof entry === "object" && known.has((entry as QueryRequest).name))
+    .slice(0, 3);
+}
+
+/**
+ * Last resort when neither the keywords nor the planner produced a query:
+ * give the answer prompt something real to work with instead of nothing.
+ */
+export function fallbackQueries(): QueryRequest[] {
+  return [
+    { name: "low_stock", limit: 5 },
+    { name: "orders_by_status", days: 30 },
+  ];
+}
+
 export const PLANNER_PROMPT = `You translate a question about a retail distribution company into JSON queries.
 
 Available queries:
