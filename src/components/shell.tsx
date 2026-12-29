@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BarChart3, Boxes, ClipboardList, LogOut, Menu, Sparkles, Store, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { signOutAction } from "@/app/(suite)/session-actions";
 import { roleLabels } from "@/lib/permissions";
 import type { Role } from "@/lib/types";
 
@@ -94,7 +95,7 @@ export function Shell({
           <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-wide text-mist">
             {roleLabels[user.role]}
           </span>
-          <form action="/api/auth/signout" method="post">
+          <form action={signOutAction}>
             <button type="submit" className="flex items-center gap-1 text-[11px] text-dim transition-colors hover:text-rose">
               <LogOut className="h-3.5 w-3.5" /> Sign out
             </button>

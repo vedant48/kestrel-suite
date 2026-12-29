@@ -118,7 +118,7 @@ export async function getDashboard(companyId: ObjectId) {
     .toArray();
 
   const recentMovements = await movements
-    .find({ companyId }, { projection: { productName: 1, type: 1, availableDelta: 1, warehouseCode: 1, createdAt: 1 } })
+    .find({ companyId }, { projection: { productName: 1, type: 1, availableDelta: 1, reservedDelta: 1, warehouseCode: 1, createdAt: 1 } })
     .sort({ createdAt: -1 })
     .limit(6)
     .toArray();
