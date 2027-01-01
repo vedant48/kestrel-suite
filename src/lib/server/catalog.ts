@@ -234,7 +234,7 @@ export async function deleteProduct(actor: Actor, productId: string) {
     );
     return {
       archived: true,
-      message: `${product.name} has ${movementCount} stock movements, so it was archived instead of deleted.`,
+      message: `${product.name} has ${movementCount} stock movement${movementCount === 1 ? "" : "s"}, so it was archived instead of deleted.`,
     };
   }
 
