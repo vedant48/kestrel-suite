@@ -52,7 +52,7 @@ export default function OrdersScreen({
     <View style={styles.root}>
       <Header
         title="Packing queue"
-        subtitle={rows ? `${plural(toPack, "order")} to pack · ${plural(toDispatch, "to dispatch")}` : undefined}
+        subtitle={rows ? `${toPack} to pack · ${toDispatch} to dispatch` : undefined}
         action={
           <View style={styles.actions}>
             <Pressable onPress={onProducts} hitSlop={10}>
@@ -85,7 +85,12 @@ export default function OrdersScreen({
             />
           }
           renderItem={({ item }) => (
-            <Pressable onPress={() => onOpen(item.id)} style={({ pressed }) => pressed && styles.pressed}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${item.orderNumber}, ${item.customerName}, ${item.status}`}
+              onPress={() => onOpen(item.id)}
+              style={({ pressed }) => pressed && styles.pressed}
+            >
               <Card style={styles.row}>
                 <View style={styles.rowTop}>
                   <Text style={styles.orderNumber}>{item.orderNumber}</Text>
