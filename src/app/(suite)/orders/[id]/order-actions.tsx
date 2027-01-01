@@ -73,11 +73,22 @@ export function OrderActions({
           {busy === item.action ? "Working..." : item.label}
         </Button>
       ))}
-      {hidden.length ? (
-        <span className="text-[11px] text-dim">
-          {hidden.map((item) => item.label).join(" / ")} needs a different role
-        </span>
-      ) : null}
+      {/*
+        Actions this role cannot take are shown as disabled buttons, not as a
+        sentence: a greyed-out button says "this exists and is not yours", while
+        a line of text reads like the feature is missing.
+      */}
+      {hidden.map((item) => (
+        <Button
+          key={item.action}
+          variant={item.variant}
+          size="sm"
+          disabled
+          title={`Your role cannot do this. ${item.label} needs a different role.`}
+        >
+          {item.label}
+        </Button>
+      ))}
       {message ? (
         <span className={message.tone === "ok" ? "text-xs text-mint" : "text-xs text-rose"}>{message.text}</span>
       ) : null}
