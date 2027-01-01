@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, Boxes, ClipboardList, ExternalLink, LogOut, Menu, Sparkles, Store, X } from "lucide-react";
+import { BarChart3, Boxes, ClipboardList, ExternalLink, LogOut, Menu, Settings, Sparkles, Store, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { signOutAction } from "@/app/(suite)/session-actions";
 import { roleLabels } from "@/lib/permissions";
@@ -85,6 +85,21 @@ export function Shell({
               </li>
             );
           })}
+          {user.role === "admin" ? (
+            <li>
+              <Link
+                href="/settings"
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors",
+                  pathname.startsWith("/settings") ? "bg-panel-2 text-chalk" : "text-mist hover:bg-panel hover:text-chalk",
+                )}
+              >
+                <Settings className="h-4 w-4" strokeWidth={1.7} />
+                Settings
+              </Link>
+            </li>
+          ) : null}
           {/*
             The Aurea brand page is public and sits outside the signed-in shell.
             Without an entry here nobody browsing the app ever finds it.

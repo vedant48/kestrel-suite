@@ -13,28 +13,26 @@ import {
   runQuery,
   type QueryRequest,
 } from "@/lib/server/assistant";
+import {
+  APP_MODEL,
+  FALLBACK_MODELS,
+  appKey,
+  companyKey,
+  readCompanyAiSettings,
+  type ResolvedKey,
+} from "@/lib/server/ai-settings";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = process.env.OPENROUTER_MODEL || "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free";
-// Free models get rate limited in bursts. If the preferred one refuses, try the
-// next one before giving up, so a demo does not die on a 429.
-const FALLBACKS = ["google/gemma-4-31b-it:free", "openrouter/free"];
 
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
 }
 
-async function callOpenRouter(body: Record<string, unknown>, model = MODEL) {
-  const key = process.env.OPENROUTER_API_KEY;
-  if (!key) {
-    const error = new Error("The assistant is not configured yet: OPENROUTER_API_KEY is missing.");
-    (error as Error & { status?: number }).status = 503;
-    throw error;
-  }
+async function callOpenRouter(body: Record<string, unknown>, key: string, model: string) {
   const response = await fetch(API_URL, {
     method: "POST",
     headers: {
@@ -58,16 +56,27 @@ async function callOpenRouter(body: Record<string, unknown>, model = MODEL) {
   return response;
 }
 
-/** Tries the preferred model, then the fallbacks, but only when the model itself was refused. */
-async function callWithFallback(body: Record<string, unknown>) {
+interface Attempt {
+  key: ResolvedKey;
+  model: string;
+}
+
+/**
+ * The order the credentials are tried in:
+ *   company key + company model, company key + fallbacks, app key + app chain.
+ * A refusal of the model or the key moves to the next attempt; anything else
+ * (a network failure, a 500 from the provider) is surfaced as-is.
+ */
+async function callWithFallback(body: Record<string, unknown>, attempts: Attempt[]) {
   let lastError: unknown;
-  for (const model of [MODEL, ...FALLBACKS]) {
+  for (const attempt of attempts) {
     try {
-      return await callOpenRouter(body, model);
+      const response = await callOpenRouter(body, attempt.key.key, attempt.model);
+      return { response, used: attempt };
     } catch (error) {
       lastError = error;
       const status = (error as Error & { status?: number }).status;
-      if (status !== 404 && status !== 429) throw error;
+      if (status !== 404 && status !== 429 && status !== 401 && status !== 403) throw error;
     }
   }
   throw lastError;
@@ -87,13 +96,34 @@ export async function POST(request: Request) {
     let promptTokens = 0;
     let completionTokens = 0;
 
+    // Which credentials to try, in order. A company key that fails outright
+    // still falls through to the app key, so the assistant never looks broken.
+    const [settings, ownKey] = await Promise.all([readCompanyAiSettings(actor.companyId), companyKey(actor.companyId)]);
+    const attempts: Attempt[] = [];
+    if (ownKey) {
+      const ownModel = settings?.model?.trim();
+      if (ownModel) attempts.push({ key: ownKey, model: ownModel });
+      for (const model of FALLBACK_MODELS) attempts.push({ key: ownKey, model });
+    }
+    const shared = appKey();
+    if (shared) {
+      attempts.push({ key: shared, model: APP_MODEL });
+      for (const model of FALLBACK_MODELS) attempts.push({ key: shared, model });
+    }
+    if (attempts.length === 0) {
+      const error = new Error("The assistant is not configured yet: no OpenRouter key is set for this company or the app.");
+      (error as Error & { status?: number }).status = 503;
+      throw error;
+    }
+    let used: Attempt = attempts[0];
+
     // Step 1: work out which of the fixed queries the question needs. The
     // common questions are settled on keywords without spending a model call;
     // the rest go to the planner, and if that comes back with nothing usable
     // we still answer from real data instead of saying the data is missing.
     let queries = planFromQuestion(question);
     if (!queries) try {
-      const planResponse = await callWithFallback({
+      const planned = await callWithFallback({
         messages: [
           { role: "system", content: PLANNER_PROMPT },
           { role: "user", content: question },
@@ -101,8 +131,9 @@ export async function POST(request: Request) {
         temperature: 0,
         max_tokens: 300,
         response_format: { type: "json_object" },
-      });
-      const plan = await planResponse.json();
+      }, attempts);
+      used = planned.used;
+      const plan = await planned.response.json();
       promptTokens += plan.usage?.prompt_tokens ?? 0;
       completionTokens += plan.usage?.completion_tokens ?? 0;
       const parsed = JSON.parse(plan.choices?.[0]?.message?.content ?? "{}");
@@ -124,7 +155,7 @@ export async function POST(request: Request) {
     }
 
     // Step 3: stream the answer.
-    const answerResponse = await callWithFallback({
+    const answered = await callWithFallback({
       messages: [
         { role: "system", content: answerPrompt(actor, data) },
         ...history.map((message) => ({ role: message.role, content: message.content })),
@@ -133,7 +164,9 @@ export async function POST(request: Request) {
       max_tokens: 500,
       stream: true,
       stream_options: { include_usage: true },
-    });
+    }, attempts);
+    used = answered.used;
+    const answerResponse = answered.response;
 
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
@@ -187,7 +220,9 @@ export async function POST(request: Request) {
           await assistantUsage.insertOne({
             companyId: actor.companyId,
             userId: actor.userId,
-            model: MODEL,
+            model: used.model,
+            keySource: used.key.source,
+            keyLast4: used.key.last4,
             promptTokens,
             completionTokens,
             totalTokens: promptTokens + completionTokens,

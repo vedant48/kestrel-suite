@@ -145,11 +145,25 @@ export interface Actor {
   role: Role;
 }
 
+/** One company's own OpenRouter credentials. The key is stored encrypted only. */
+export interface CompanyAiSettings {
+  companyId: ObjectId;
+  model?: string;
+  keyCipher?: string;
+  keyLast4?: string;
+  keySavedAt?: Date;
+  updatedAt: Date;
+  updatedBy?: ObjectId;
+}
+
 export interface AssistantUsage {
   _id?: ObjectId;
   companyId: ObjectId;
   userId: ObjectId;
   model: string;
+  /** Which key paid for the call: the company's own or the app's. */
+  keySource: "company" | "app";
+  keyLast4?: string;
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;

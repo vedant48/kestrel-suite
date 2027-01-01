@@ -1,6 +1,7 @@
 import { MongoClient, type Db } from "mongodb";
 import type {
   AssistantUsage,
+  CompanyAiSettings,
   Company,
   Customer,
   Order,
@@ -68,6 +69,7 @@ export async function ensureIndexes(): Promise<void> {
         db.collection("orders").createIndex({ companyId: 1, customerId: 1 }),
         db.collection("orders").createIndex({ companyId: 1, orderNumber: 1 }, { unique: true }),
         db.collection("assistantUsage").createIndex({ companyId: 1, createdAt: -1 }),
+        db.collection("companyAiSettings").createIndex({ companyId: 1 }, { unique: true }),
       ]);
     })().catch((error) => {
       globalForDb.kestrelIndexes = undefined;
@@ -90,5 +92,6 @@ export async function collections() {
     orders: db.collection<Order>("orders"),
     counters: db.collection<{ _id: string; seq: number }>("counters"),
     assistantUsage: db.collection<AssistantUsage>("assistantUsage"),
+    companyAiSettings: db.collection<CompanyAiSettings>("companyAiSettings"),
   };
 }
