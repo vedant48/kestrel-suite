@@ -140,13 +140,19 @@ export function Shell({
   );
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="hidden flex-col gap-6 border-r border-line-soft bg-[#0c0f13] p-4 lg:flex">
-        <div className="min-h-0 flex-1 overflow-y-auto">{navSections}</div>
-        {userBlock}
+    <div className="min-h-dvh lg:grid lg:h-dvh lg:grid-cols-[248px_1fr] lg:overflow-hidden">
+      {/*
+        The sidebar is a viewport-height column on desktop, not a tall column the
+        page scrolls past. Only the nav list scrolls, so the app switcher at the
+        top and the user block at the bottom stay where they are even on a short
+        laptop screen.
+      */}
+      <aside className="hidden border-r border-line-soft bg-[#0c0f13] p-4 lg:flex lg:h-dvh lg:flex-col lg:gap-6 lg:overflow-hidden">
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">{navSections}</div>
+        <div className="shrink-0">{userBlock}</div>
       </aside>
 
-      <div className="flex min-h-dvh flex-col">
+      <div className="flex flex-col lg:h-dvh lg:min-h-0 lg:overflow-y-auto">
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line-soft bg-ink/85 px-4 py-3 backdrop-blur lg:hidden">
           <button onClick={() => setOpen(true)} className="rounded-lg border border-line p-2 text-mist">
             <Menu className="h-4 w-4" />
