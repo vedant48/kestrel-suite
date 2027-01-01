@@ -239,6 +239,8 @@ async function readProducts(
 ): Promise<Page<ProductRow>> {
   const { products } = await collections();
   const filter: Record<string, unknown> = { companyId };
+  if (options.archived === "only") filter.archived = true;
+  else if (options.archived !== "all") filter.archived = { $ne: true };
   if (options.search) {
     const safe = options.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     filter.$or = [{ name: { $regex: safe, $options: "i" } }, { sku: { $regex: safe, $options: "i" } }];
