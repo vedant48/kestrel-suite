@@ -43,7 +43,7 @@ export default async function OrdersPage({
       <PageHeader
         eyebrow="Kestrel Orders"
         title="Orders"
-        description="Draft, submitted, approved, packed, dispatched, delivered. Approving reserves stock, dispatching deducts it, and every step is on the order's timeline."
+        description="Approving reserves stock. Dispatching deducts it."
         action={
           can(actor.role, "orders.create") ? (
             <Link

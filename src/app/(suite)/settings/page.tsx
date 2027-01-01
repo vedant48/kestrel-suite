@@ -24,7 +24,7 @@ export default async function SettingsPage() {
       <PageHeader
         eyebrow="Settings"
         title="Assistant key"
-        description="Use your own OpenRouter key for this company. It is stored encrypted, never shown again, and only used for the assistant in this company."
+        description="Use your own OpenRouter key for this company's assistant."
       />
       <div className="max-w-2xl">
         <Card>

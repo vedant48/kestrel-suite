@@ -66,7 +66,7 @@ export function AiKeyForm({ initial, company }: { initial: PublicAiSettings; com
           )}
         </p>
         <p className="mt-1 text-[11px] text-dim">
-          Keys are encrypted before they are stored and cannot be read back from here, only replaced.
+          A saved key cannot be read back, only replaced.
         </p>
       </div>
 
@@ -100,9 +100,6 @@ export function AiKeyForm({ initial, company }: { initial: PublicAiSettings; com
             aria-label="Custom model id"
           />
         ) : null}
-        <p className="mt-1 text-[11px] text-dim">
-          Defaults to the app&apos;s chain. If the model is not available to your key, saving will say so.
-        </p>
       </div>
 
       <div>

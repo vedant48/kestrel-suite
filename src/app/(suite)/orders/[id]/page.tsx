@@ -76,7 +76,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
         <div className="space-y-4">
           <Card>
-            <CardHeader title="Status" hint="Draft to delivered" />
+            <CardHeader title="Status" />
             <div className="px-5 py-4">
               <div className="mb-4 flex items-center gap-2">
                 <StatusBadge status={order.status} />
@@ -114,7 +114,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </Card>
 
           <Card>
-            <CardHeader title="Timeline" hint="Every step, with who did it" />
+            <CardHeader title="Timeline" />
             <ul className="divide-y divide-line-soft">
               {order.timeline
                 .slice()

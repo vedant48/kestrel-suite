@@ -27,10 +27,10 @@ export default async function CustomersPage() {
       <PageHeader
         eyebrow="Kestrel Orders"
         title="Retail customers"
-        description="The stores this company supplies. Values count every order that was approved or later."
+        description="The stores you supply."
       />
       <Card className="overflow-hidden">
-        <CardHeader title={`${rows.length} stores`} hint="Name, city, contact, lifetime value" />
+        <CardHeader title={`${rows.length} stores`} hint="Lifetime value counts approved orders" />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
             <thead>

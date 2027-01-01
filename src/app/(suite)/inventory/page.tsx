@@ -46,7 +46,6 @@ export default async function InventoryPage({
       <PageHeader
         eyebrow="Kestrel Stock"
         title="Inventory"
-        description="Every product, both warehouses, available and reserved side by side. Search and paging run on the server, so the list stays quick as the catalogue grows."
       />
 
       <Card className="overflow-hidden">

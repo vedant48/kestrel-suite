@@ -230,7 +230,6 @@ export default function BrandPage() {
               </article>
             ))}
           </div>
-          <p className="gallery-hint">Scroll to move sideways</p>
         </section>
 
         <section className="craft" id="craft" data-craft>
@@ -351,7 +350,7 @@ export default function BrandPage() {
           <div className="foot-base">
             <span>© {new Date().getFullYear()} Aurea Home Fragrance</span>
             <span>
-              Photography under the Unsplash License, credits in the repository
+              Photography: Unsplash
             </span>
             <a href="#top">Back to top</a>
           </div>

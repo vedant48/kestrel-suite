@@ -16,14 +16,8 @@ export default async function LoginPage() {
             One login. Two apps. Stock that never lies.
           </h1>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-mist">
-            Kestrel Stock keeps every warehouse honest. Kestrel Orders moves a retail order from draft to
-            delivered, and reserves the shelves the moment an admin approves it.
+            Stock and orders for both companies, on one login.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2 text-[11px] text-dim">
-            <span className="rounded-full border border-line px-3 py-1">Multi-tenant</span>
-            <span className="rounded-full border border-line px-3 py-1">Role-checked on the server</span>
-            <span className="rounded-full border border-line px-3 py-1">Stock rules tested</span>
-          </div>
         </div>
         <LoginForm />
       </div>

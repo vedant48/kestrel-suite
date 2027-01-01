@@ -43,7 +43,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader title="Stock by warehouse" hint="Available is free to promise. Reserved belongs to an approved order." />
+          <CardHeader title="Stock by warehouse" hint="Available is free to promise. Reserved is already committed." />
           <div className="divide-y divide-line-soft">
             {stockRows.map((row) => {
               const warehouse = byId.get(row.warehouseId.toHexString());
@@ -81,7 +81,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         </Card>
 
         <Card>
-          <CardHeader title="Why the number changed" hint="Who, when, why, how many" />
+          <CardHeader title="Why the number changed" />
           <ul className="max-h-[520px] divide-y divide-line-soft overflow-y-auto">
             {history.map((row) => (
               <li key={row._id?.toHexString()} className="px-5 py-3">

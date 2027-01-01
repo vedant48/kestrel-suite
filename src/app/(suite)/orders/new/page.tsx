@@ -37,7 +37,6 @@ export default async function NewOrderPage() {
       <PageHeader
         eyebrow="Kestrel Orders"
         title="New order"
-        description="Prices come from the catalogue right now and stay on the order. Stock is only reserved when an admin approves it."
       />
       <OrderForm
         customers={customerRows.map((row) => ({ _id: row._id.toHexString(), name: row.name, city: row.city }))}

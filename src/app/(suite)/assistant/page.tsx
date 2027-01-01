@@ -31,8 +31,8 @@ export default async function AssistantPage() {
         title="Ask your own data"
         description={
           usage
-            ? `${usage.requests} questions so far, ${usage.tokens} tokens logged. Answers stream in and follow your role and company.`
-            : "Answers come from the live database, scoped to your company and role. Token usage is logged for every request."
+            ? `${usage.requests} questions so far, ${usage.tokens} tokens logged.`
+            : undefined
         }
       />
       <AssistantChat name={actor.name} />

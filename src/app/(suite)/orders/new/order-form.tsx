@@ -83,7 +83,7 @@ export function OrderForm({
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <Card className="lg:col-span-2">
-        <CardHeader title="Lines" hint="Pick the product, the warehouse it ships from, and how many" />
+        <CardHeader title="Lines" />
         <div className="space-y-3 px-5 py-4">
           {lines.map((line) => {
             const product = byId.get(line.productId);
@@ -194,7 +194,6 @@ export function OrderForm({
             </Button>
           </div>
           <p className="mt-3 text-[11px] text-dim">
-            Submitting does not touch stock. An admin approval reserves it.
           </p>
         </Card>
       </div>

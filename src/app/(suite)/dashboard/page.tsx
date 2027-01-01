@@ -28,7 +28,6 @@ export default async function DashboardPage() {
       <PageHeader
         eyebrow={actor.name ? `Signed in as ${actor.name}` : undefined}
         title="Today at a glance"
-        description="Live numbers for your company only. Every figure below is read from the same stock and order documents the apps write."
         action={
           <Link
             href="/orders/new"
