@@ -31,7 +31,7 @@ export function Shell({
   const [open, setOpen] = useState(false);
 
   const navSections = (
-    <>
+    <div className="flex flex-col gap-6 pb-2">
       <div className="flex items-center gap-2.5 px-1">
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber text-sm font-bold text-[#171006]">K</span>
         <div>
@@ -87,8 +87,7 @@ export function Shell({
           })}
         </ul>
       </div>
-
-    </>
+    </div>
   );
 
   // Kept out of the scrolling area: on a phone this has to stay reachable.
