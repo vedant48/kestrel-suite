@@ -1,0 +1,213 @@
+"use client";
+
+import { useEffect } from "react";
+
+/**
+ * Every piece of timing on the brand page lives here.
+ *
+ * One timeline per section, and anything tied to the scroll position is
+ * scrubbed rather than fired on entry. Only transforms and opacity move, so
+ * the browser never has to lay the page out again mid-scroll.
+ *
+ * If the visitor asks for reduced motion this file does nothing at all and
+ * the stylesheet leaves the page in its finished state. The intro curtain is
+ * pure CSS for the same reason: it has to leave on its own even if the
+ * JavaScript never arrives.
+ */
+export function BrandExperience() {
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduce.matches) return;
+
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+
+    (async () => {
+      const [{ gsap }, { ScrollTrigger }, { default: Lenis }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+        import("lenis"),
+      ]);
+      if (cancelled) return;
+
+      gsap.registerPlugin(ScrollTrigger);
+
+      // Lenis moves the page, GSAP keeps the triggers in step with it.
+      const lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1, touchMultiplier: 1.4 });
+      lenis.on("scroll", ScrollTrigger.update);
+      const raf = (time: number) => lenis.raf(time * 1000);
+      gsap.ticker.add(raf);
+      gsap.ticker.lagSmoothing(0);
+
+      const ctx = gsap.context(() => {
+        /* ---------------------------------------------------------------
+           Hero. The three lines start pushed down behind their own mask in
+           CSS, so the reveal is a transform and nothing else.
+        --------------------------------------------------------------- */
+        const intro = gsap.timeline({ delay: 0.5, defaults: { ease: "expo.out", duration: 1.2 } });
+        intro
+          .to("[data-line]", { y: 0, stagger: 0.085 })
+          .to("[data-hero-sub]", { opacity: 1, y: 0, duration: 0.9 }, "-=0.75")
+          .to("[data-hero-cta]", { opacity: 1, y: 0, duration: 0.9 }, "-=0.8")
+          .to("[data-hero-meta]", { opacity: 1, duration: 0.8 }, "-=0.7");
+
+        // One restrained move on the plate behind the type.
+        gsap.to("[data-hero-plate]", {
+          yPercent: -9,
+          ease: "none",
+          scrollTrigger: { trigger: "[data-hero]", start: "top top", end: "bottom top", scrub: true },
+        });
+
+        gsap.to("[data-hero-title]", {
+          yPercent: 12,
+          opacity: 0.35,
+          ease: "none",
+          scrollTrigger: { trigger: "[data-hero]", start: "top top", end: "bottom top", scrub: true },
+        });
+
+        /* ---------------------------------------------------------------
+           The pour: pinned, three scenes crossing over each other while the
+           section holds still.
+        --------------------------------------------------------------- */
+        const mm = gsap.matchMedia();
+
+        mm.add("(min-width: 768px)", () => {
+          const scenes = gsap.utils.toArray<HTMLElement>("[data-scene]");
+          gsap.set(scenes.slice(1), { opacity: 0, yPercent: 5 });
+
+          const story = gsap.timeline({
+            scrollTrigger: {
+              trigger: "[data-story]",
+              start: "top top",
+              end: () => `+=${(scenes.length - 1) * window.innerHeight}`,
+              pin: true,
+              scrub: 0.6,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+            },
+          });
+
+          scenes.forEach((scene, index) => {
+            if (index === 0) return;
+            story
+              .to(scenes[index - 1], { opacity: 0, yPercent: -5, duration: 1 }, index - 1)
+              .to(scene, { opacity: 1, yPercent: 0, duration: 1 }, index - 1);
+          });
+
+          story.to("[data-story-rail]", { scaleX: 1, duration: scenes.length - 1, ease: "none" }, 0);
+
+          /* The gallery moves sideways while the page scrolls down. */
+          const track = document.querySelector<HTMLElement>("[data-track]");
+          if (track) {
+            const distance = () => track.scrollWidth - window.innerWidth;
+            gsap.to(track, {
+              x: () => -distance(),
+              ease: "none",
+              scrollTrigger: {
+                trigger: "[data-gallery]",
+                start: "top top",
+                end: () => `+=${distance()}`,
+                pin: true,
+                scrub: 0.5,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+              },
+            });
+          }
+        });
+
+        /* On a phone the same beats play without the pin: scenes stack and
+           fade as they come into view, and the gallery scrolls by thumb. */
+        mm.add("(max-width: 767px)", () => {
+          gsap.utils.toArray<HTMLElement>("[data-scene]").forEach((scene) => {
+            gsap.fromTo(
+              scene,
+              { opacity: 0, y: 26 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.9,
+                ease: "power2.out",
+                scrollTrigger: { trigger: scene, start: "top 88%" },
+              },
+            );
+          });
+
+          gsap.utils.toArray<HTMLElement>("[data-panel]").forEach((panel) => {
+            gsap.fromTo(
+              panel,
+              { opacity: 0.4 },
+              {
+                opacity: 1,
+                duration: 0.6,
+                ease: "power1.out",
+                scrollTrigger: { trigger: panel, start: "top 92%" },
+              },
+            );
+          });
+        });
+
+        /* ---------------------------------------------------------------
+           Craft: a slow parallax plate and two numbers that count once.
+        --------------------------------------------------------------- */
+        gsap.to("[data-parallax]", {
+          yPercent: -14,
+          ease: "none",
+          scrollTrigger: { trigger: "[data-craft]", start: "top bottom", end: "bottom top", scrub: true },
+        });
+
+        gsap.utils.toArray<HTMLElement>("[data-count]").forEach((el) => {
+          const target = Number(el.dataset.count ?? 0);
+          const state = { value: 0 };
+          gsap.to(state, {
+            value: target,
+            duration: 1.5,
+            ease: "power2.out",
+            snap: { value: 1 },
+            onUpdate: () => {
+              el.textContent = String(Math.round(state.value));
+            },
+            scrollTrigger: { trigger: el, start: "top 88%", once: true },
+          });
+        });
+
+        /* Everything below the fold arrives in order, not all at once. */
+        gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
+          gsap.to(el, {
+            opacity: 1,
+            y: 0,
+            duration: 0.9,
+            ease: "power2.out",
+            scrollTrigger: { trigger: el, start: "top 88%" },
+          });
+        });
+
+        /* The footer line runs on its own, slowly. */
+        gsap.to("[data-marquee]", { xPercent: -50, duration: 30, ease: "none", repeat: -1 });
+      });
+
+      // A hairline at the very top showing how far down the page you are.
+      const progress = gsap.to("[data-progress]", {
+        scaleX: 1,
+        ease: "none",
+        scrollTrigger: { start: 0, end: "max", scrub: 0.3 },
+      });
+
+      stop = () => {
+        progress.scrollTrigger?.kill();
+        progress.kill();
+        ctx.revert();
+        gsap.ticker.remove(raf);
+        lenis.destroy();
+        ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      };
+    })();
+
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
+
+  return null;
+}
