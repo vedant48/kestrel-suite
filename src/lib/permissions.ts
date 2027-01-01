@@ -21,7 +21,8 @@ export type Capability =
   | "orders.dispatch"
   | "orders.deliver"
   | "orders.cancel"
-  | "assistant.use";
+  | "assistant.use"
+  | "settings.manage";
 
 const admin: Capability[] = [
   "dashboard.view",
@@ -41,6 +42,7 @@ const admin: Capability[] = [
   "orders.deliver",
   "orders.cancel",
   "assistant.use",
+  "settings.manage",
 ];
 
 const sales: Capability[] = [

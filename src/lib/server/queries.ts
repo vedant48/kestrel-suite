@@ -18,124 +18,163 @@ export function pageParams(searchParams: URLSearchParams, defaultSize = 20) {
   return { page, pageSize, skip: (page - 1) * pageSize };
 }
 
-/** Dashboard numbers, all scoped to one company. */
+/**
+ * Dashboard numbers, all scoped to one company.
+ *
+ * This used to be ten awaited queries, one after another, which is ten network
+ * round trips to Atlas and most of a second of waiting. Now it is four queries
+ * that run at the same time, and the order numbers come from one $facet
+ * pipeline instead of six separate group-bys.
+ *
+ * The result is cached for 30 seconds per company. The dashboard is a summary,
+ * not a ledger: thirty seconds stale is invisible to a person clicking around,
+ * and it makes coming back to the page instant.
+ */
+interface DashboardFacets {
+  value?: { total: number; count: number }[];
+  statuses?: { _id: OrderStatus; count: number }[];
+  pending?: { count: number; total: number }[];
+  awaitingPack?: { count: number }[];
+  topProducts?: { productId: ObjectId; name: string; sku: string; units: number; value: number }[];
+  recentOrders?: {
+    _id: ObjectId;
+    orderNumber: string;
+    customerName: string;
+    status: OrderStatus;
+    total: number;
+    createdAt: Date;
+  }[];
+}
+
+interface StockFacets {
+  rows?: {
+    productId: ObjectId;
+    sku: string;
+    name: string;
+    reorderLevel: number;
+    available: number;
+    reserved: number;
+    warehouse: string;
+  }[];
+  count?: { count: number }[];
+}
+
+const dashboardCache = new Map<string, { at: number; value: Awaited<ReturnType<typeof readDashboard>> }>();
+const DASHBOARD_TTL_MS = 30_000;
+
 export async function getDashboard(companyId: ObjectId) {
+  const key = companyId.toHexString();
+  const hit = dashboardCache.get(key);
+  if (hit && Date.now() - hit.at < DASHBOARD_TTL_MS) return hit.value;
+  const value = await readDashboard(companyId);
+  dashboardCache.set(key, { at: Date.now(), value });
+  return value;
+}
+
+async function readDashboard(companyId: ObjectId) {
   const { orders, stock, products, movements } = await collections();
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-  const [valueRow] = await orders
-    .aggregate([
-      {
-        $match: {
-          companyId,
-          createdAt: { $gte: since },
-          status: { $nin: ["draft", "rejected", "cancelled"] },
+  const [orderFacets, stockFacets, recentMovements, totalProducts] = await Promise.all([
+    orders
+      .aggregate([
+        { $match: { companyId } },
+        {
+          $facet: {
+            value: [
+              { $match: { createdAt: { $gte: since }, status: { $nin: ["draft", "rejected", "cancelled"] } } },
+              { $group: { _id: null, total: { $sum: "$total" }, count: { $sum: 1 } } },
+            ],
+            statuses: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
+            pending: [
+              { $match: { status: "submitted" } },
+              { $group: { _id: null, count: { $sum: 1 }, total: { $sum: "$total" } } },
+            ],
+            awaitingPack: [{ $match: { status: "approved" } }, { $group: { _id: null, count: { $sum: 1 } } }],
+            topProducts: [
+              { $match: { createdAt: { $gte: since }, status: { $in: ["dispatched", "delivered"] } } },
+              { $unwind: "$items" },
+              {
+                $group: {
+                  _id: "$items.productId",
+                  name: { $first: "$items.name" },
+                  sku: { $first: "$items.sku" },
+                  units: { $sum: "$items.quantity" },
+                  value: { $sum: { $multiply: ["$items.quantity", "$items.unitPrice"] } },
+                },
+              },
+              { $sort: { units: -1 } },
+              { $limit: 5 },
+              { $project: { _id: 0, productId: "$_id", name: 1, sku: 1, units: 1, value: 1 } },
+            ],
+            recentOrders: [
+              { $sort: { createdAt: -1 } },
+              { $limit: 6 },
+              { $project: { orderNumber: 1, customerName: 1, status: 1, total: 1, createdAt: 1 } },
+            ],
+          },
         },
-      },
-      { $group: { _id: null, total: { $sum: "$total" }, count: { $sum: 1 } } },
-    ])
-    .toArray();
-
-  const statusRows = await orders
-    .aggregate([{ $match: { companyId } }, { $group: { _id: "$status", count: { $sum: 1 } } }])
-    .toArray();
-
-  const [pending] = await orders
-    .aggregate([
-      { $match: { companyId, status: "submitted" } },
-      { $group: { _id: null, count: { $sum: 1 }, total: { $sum: "$total" } } },
-    ])
-    .toArray();
-
-  const [awaitingPack] = await orders
-    .aggregate([{ $match: { companyId, status: "approved" } }, { $group: { _id: null, count: { $sum: 1 } } }])
-    .toArray();
-
-  const lowStock = await stock
-    .aggregate([
-      { $match: { companyId } },
-      { $lookup: { from: "products", localField: "productId", foreignField: "_id", as: "product" } },
-      { $unwind: "$product" },
-      { $match: { $expr: { $lte: ["$available", "$product.reorderLevel"] } } },
-      { $lookup: { from: "warehouses", localField: "warehouseId", foreignField: "_id", as: "warehouse" } },
-      { $unwind: "$warehouse" },
-      { $sort: { available: 1 } },
-      { $limit: 6 },
-      {
-        $project: {
-          _id: 0,
-          productId: "$product._id",
-          sku: "$product.sku",
-          name: "$product.name",
-          reorderLevel: "$product.reorderLevel",
-          available: 1,
-          reserved: 1,
-          warehouse: "$warehouse.code",
+      ])
+      .toArray(),
+    stock
+      .aggregate([
+        { $match: { companyId } },
+        { $lookup: { from: "products", localField: "productId", foreignField: "_id", as: "product" } },
+        { $unwind: "$product" },
+        { $match: { $expr: { $lte: ["$available", "$product.reorderLevel"] } } },
+        {
+          $facet: {
+            rows: [
+              { $lookup: { from: "warehouses", localField: "warehouseId", foreignField: "_id", as: "warehouse" } },
+              { $unwind: "$warehouse" },
+              { $sort: { available: 1 } },
+              { $limit: 6 },
+              {
+                $project: {
+                  _id: 0,
+                  productId: "$product._id",
+                  sku: "$product.sku",
+                  name: "$product.name",
+                  reorderLevel: "$product.reorderLevel",
+                  available: 1,
+                  reserved: 1,
+                  warehouse: "$warehouse.code",
+                },
+              },
+            ],
+            count: [{ $count: "count" }],
+          },
         },
-      },
-    ])
-    .toArray();
+      ])
+      .toArray(),
+    movements
+      .find(
+        { companyId },
+        { projection: { productName: 1, type: 1, availableDelta: 1, reservedDelta: 1, warehouseCode: 1, createdAt: 1 } },
+      )
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .toArray(),
+    products.countDocuments({ companyId }),
+  ]);
 
-  const [lowStockCount] = await stock
-    .aggregate([
-      { $match: { companyId } },
-      { $lookup: { from: "products", localField: "productId", foreignField: "_id", as: "product" } },
-      { $unwind: "$product" },
-      { $match: { $expr: { $lte: ["$available", "$product.reorderLevel"] } } },
-      { $count: "count" },
-    ])
-    .toArray();
-
-  const topProducts = await orders
-    .aggregate([
-      {
-        $match: {
-          companyId,
-          createdAt: { $gte: since },
-          status: { $in: ["dispatched", "delivered"] },
-        },
-      },
-      { $unwind: "$items" },
-      {
-        $group: {
-          _id: "$items.productId",
-          name: { $first: "$items.name" },
-          sku: { $first: "$items.sku" },
-          units: { $sum: "$items.quantity" },
-          value: { $sum: { $multiply: ["$items.quantity", "$items.unitPrice"] } },
-        },
-      },
-      { $sort: { units: -1 } },
-      { $limit: 5 },
-      { $project: { _id: 0, productId: "$_id", name: 1, sku: 1, units: 1, value: 1 } },
-    ])
-    .toArray();
-
-  const recentOrders = await orders
-    .find({ companyId }, { projection: { orderNumber: 1, customerName: 1, status: 1, total: 1, createdAt: 1 } })
-    .sort({ createdAt: -1 })
-    .limit(6)
-    .toArray();
-
-  const recentMovements = await movements
-    .find({ companyId }, { projection: { productName: 1, type: 1, availableDelta: 1, reservedDelta: 1, warehouseCode: 1, createdAt: 1 } })
-    .sort({ createdAt: -1 })
-    .limit(6)
-    .toArray();
-
-  const totalProducts = await products.countDocuments({ companyId });
+  const facets = (orderFacets[0] ?? {}) as DashboardFacets;
+  const valueRow = facets.value?.[0];
+  const pending = facets.pending?.[0];
+  const awaitingPack = facets.awaitingPack?.[0];
+  const stockFacet = (stockFacets[0] ?? {}) as StockFacets;
 
   return {
     orderValue30d: valueRow?.total ?? 0,
     orders30d: valueRow?.count ?? 0,
-    statusBreakdown: statusRows.map((row) => ({ status: row._id as OrderStatus, count: row.count as number })),
+    statusBreakdown: (facets.statuses ?? []).map((row) => ({ status: row._id, count: row.count })),
     pendingOrders: pending?.count ?? 0,
     pendingValue: pending?.total ?? 0,
     awaitingPack: awaitingPack?.count ?? 0,
-    lowStockCount: lowStockCount?.count ?? 0,
-    lowStock,
-    topProducts,
-    recentOrders,
+    lowStockCount: stockFacet.count?.[0]?.count ?? 0,
+    lowStock: stockFacet.rows ?? [],
+    topProducts: facets.topProducts ?? [],
+    recentOrders: facets.recentOrders ?? [],
     recentMovements,
     totalProducts,
   };
