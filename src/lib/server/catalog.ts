@@ -251,6 +251,28 @@ export async function deleteProduct(actor: Actor, productId: string) {
   return { archived: false, message: `${product.name} was deleted.` };
 }
 
+/** Putting an archived product back into the catalogue. Stock and history are untouched. */
+export async function restoreProduct(actor: Actor, productId: string) {
+  if (!can(actor.role, "products.manage")) {
+    throw new OrderFailure("forbidden", "Only an admin can restore products.");
+  }
+  if (!ObjectId.isValid(productId)) throw new OrderFailure("not_found", "Product not found.");
+
+  const { products } = await collections();
+  const product = await products.findOne({ _id: new ObjectId(productId), companyId: actor.companyId });
+  if (!product) throw new OrderFailure("not_found", "Product not found.");
+  if (!product.archived) {
+    throw new OrderFailure("invalid_input", `${product.name} is already in the catalogue.`);
+  }
+
+  await products.updateOne(
+    { _id: product._id, companyId: actor.companyId },
+    { $set: { archived: false }, $unset: { archivedAt: "" } },
+  );
+
+  return { id: product._id, message: `${product.name} is back in the catalogue.` };
+}
+
 export interface UpdateCustomerInput {
   name?: string;
   city?: string;

@@ -14,6 +14,7 @@ import type { Actor } from "@/lib/types";
 let replSet: MongoMemoryReplSet;
 let db: typeof import("@/lib/server/db");
 let catalog: typeof import("@/lib/server/catalog");
+let queries: typeof import("@/lib/server/queries");
 let ordersApi: typeof import("@/lib/server/orders");
 
 const company = new ObjectId();
@@ -46,6 +47,7 @@ beforeAll(async () => {
 
   db = await import("@/lib/server/db");
   catalog = await import("@/lib/server/catalog");
+  queries = await import("@/lib/server/queries");
   ordersApi = await import("@/lib/server/orders");
 });
 
@@ -157,6 +159,43 @@ describe("products", () => {
 
     const after = await products.findOne({ _id: productId });
     expect(after?.archived).toBe(true);
+  });
+
+  it("restores an archived product to the catalogue", async () => {
+    const { movements, products } = await db.collections();
+    await movements.insertOne({
+      companyId: company,
+      productId,
+      productName: "Cold Brew Concentrate",
+      warehouseId: warehouseA,
+      warehouseCode: "PNQ-01",
+      type: "inbound",
+      availableDelta: 100,
+      reservedDelta: 0,
+      availableAfter: 100,
+      reservedAfter: 0,
+      reason: "Opening stock",
+      actorId: admin.userId,
+      actorName: admin.name,
+      createdAt: new Date(),
+    });
+
+    await catalog.deleteProduct(admin, productId.toHexString());
+    expect((await products.findOne({ _id: productId }))?.archived).toBe(true);
+
+    const result = await catalog.restoreProduct(admin, productId.toHexString());
+    expect(result.message).toContain("back in the catalogue");
+
+    const restored = await products.findOne({ _id: productId });
+    expect(restored?.archived).toBe(false);
+    expect(restored?.archivedAt).toBeUndefined();
+
+    const page = await queries.listProducts(company, { page: 1, pageSize: 20, skip: 0 });
+    expect(page.rows.some((row) => row._id === productId.toHexString())).toBe(true);
+
+    await expect(catalog.restoreProduct(admin, productId.toHexString())).rejects.toThrow(
+      /already in the catalogue/,
+    );
   });
 
   it("deletes a product that has no movements, stock rows included", async () => {

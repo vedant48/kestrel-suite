@@ -57,6 +57,23 @@ export function ProductEditor({
     }
   }
 
+  async function restore() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/products/${product.id}/restore`, { method: "POST" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Could not restore the product.");
+      setNotice(body.message);
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function remove() {
     if (!window.confirm(`Delete ${product.name}?`)) return;
     setBusy(true);
@@ -135,6 +152,11 @@ export function ProductEditor({
           {notice ? <p className="text-mint">{notice}</p> : null}
         </div>
         <div className="flex gap-2">
+          {product.archived ? (
+            <Button variant="secondary" size="sm" onClick={restore} disabled={busy}>
+              Restore
+            </Button>
+          ) : null}
           <Button variant="danger" size="sm" onClick={remove} disabled={busy || product.archived}>
             {product.archived ? "Archived" : "Delete"}
           </Button>
