@@ -7,10 +7,10 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 
 export function CardHeader({ title, hint, action }: { title: ReactNode; hint?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-line-soft px-5 py-4">
+    <div className="flex items-start justify-between gap-4 border-b border-line-soft px-4 py-3">
       <div>
-        <h2 className="text-sm font-semibold tracking-tight text-chalk">{title}</h2>
-        {hint ? <p className="mt-0.5 text-xs text-dim">{hint}</p> : null}
+        <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-chalk">{title}</h2>
+        {hint ? <p className="mt-0.5 text-[11px] text-dim">{hint}</p> : null}
       </div>
       {action}
     </div>
@@ -21,7 +21,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        "h-10 w-full rounded-xl border border-line bg-panel px-3 text-sm text-chalk placeholder:text-dim focus-ring",
+        "h-9 w-full rounded-lg border border-line bg-panel px-3 text-sm text-chalk placeholder:text-dim focus-ring",
         className,
       )}
       {...props}
@@ -33,7 +33,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   return (
     <select
       className={cn(
-        "h-10 rounded-xl border border-line bg-panel px-3 text-sm text-chalk focus-ring appearance-none pr-8",
+        "h-9 rounded-lg border border-line bg-panel px-3 text-sm text-chalk focus-ring appearance-none pr-8",
         className,
       )}
       {...props}
@@ -66,7 +66,7 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize",
+        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize",
         tones[tone],
         className,
       )}

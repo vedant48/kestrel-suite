@@ -110,8 +110,17 @@ export default function BrandPage() {
           </div>
         </section>
 
-        <section id="ritual" data-ritual className="relative border-y border-[#17130f]/10 bg-[#17130f] text-[#f3ede3]">
-          <div className="mx-auto max-w-6xl px-5 py-20">
+        {/*
+          Full viewport height on purpose: this section is pinned while its three
+          steps fade in, and a shorter section let the next (cream) section show
+          through underneath it while it was pinned.
+        */}
+        <section
+          id="ritual"
+          data-ritual
+          className="relative flex min-h-dvh items-center border-y border-[#17130f]/10 bg-[#17130f] text-[#f3ede3]"
+        >
+          <div className="mx-auto w-full max-w-6xl px-5 py-16">
             <p className="text-[11px] uppercase tracking-[0.3em] text-[#f3ede3]/50">The ritual</p>
             <h2 className="brand-serif mt-4 max-w-2xl text-4xl leading-tight sm:text-5xl">
               A candle is not a product you use up. It is a room you come back to.

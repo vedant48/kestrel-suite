@@ -46,7 +46,7 @@ export function DataTable<T>({
                 const sorted = header.column.getIsSorted();
                 const canSort = header.column.getCanSort();
                 return (
-                  <th key={header.id} className="px-4 py-2.5 text-[11px] font-medium uppercase tracking-wide text-dim">
+                  <th key={header.id} className="px-3 py-2 text-[10px] font-medium uppercase tracking-[0.12em] text-dim">
                     {header.isPlaceholder ? null : (
                       <button
                         type="button"
@@ -76,7 +76,7 @@ export function DataTable<T>({
           {table.getRowModel().rows.map((row) => (
             <tr key={row.id} className="border-b border-line-soft/60 last:border-0 hover:bg-panel-2/40">
               {row.getVisibleCells().map((cell) => (
-                <td key={cell.id} className="px-4 py-3 align-middle">
+                <td key={cell.id} className="px-3 py-2 align-middle">
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}
