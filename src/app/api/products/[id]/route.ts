@@ -6,6 +6,7 @@ import { fail } from "@/lib/server/http";
 import { collections } from "@/lib/server/db";
 import { can } from "@/lib/permissions";
 import { OrderFailure } from "@/lib/server/orders";
+import { deleteProduct, updateProduct } from "@/lib/server/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
 const patchSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
+  sku: z.string().trim().min(2).max(40).optional(),
   category: z.string().trim().min(2).max(60).optional(),
   unitPrice: z.number().min(0).max(1000000).optional(),
   reorderLevel: z.number().int().min(0).max(100000).optional(),
@@ -76,18 +78,21 @@ const patchSchema = z.object({
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const actor = await requireActor();
-    if (!can(actor.role, "products.manage")) throw new OrderFailure("forbidden", "Only an admin can edit products.");
     const { id } = await params;
-    if (!ObjectId.isValid(id)) throw new OrderFailure("not_found", "Product not found.");
     const body = patchSchema.parse(await request.json());
+    const result = await updateProduct(actor, id, body);
+    return NextResponse.json({ ok: true, message: result.message });
+  } catch (error) {
+    return fail(error);
+  }
+}
 
-    const { products } = await collections();
-    const result = await products.updateOne(
-      { _id: new ObjectId(id), companyId: actor.companyId },
-      { $set: { ...body } },
-    );
-    if (!result.matchedCount) throw new OrderFailure("not_found", "Product not found.");
-    return NextResponse.json({ ok: true });
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const actor = await requireActor();
+    const { id } = await params;
+    const result = await deleteProduct(actor, id);
+    return NextResponse.json(result);
   } catch (error) {
     return fail(error);
   }

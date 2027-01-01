@@ -4,7 +4,7 @@ import { ObjectId } from "mongodb";
 import { ArrowLeft, Check } from "lucide-react";
 import { currentActor } from "@/lib/server/session";
 import { collections } from "@/lib/server/db";
-import { capabilitiesFor } from "@/lib/permissions";
+import { can, capabilitiesFor } from "@/lib/permissions";
 import { money, dateTime } from "@/lib/format";
 import { ORDER_FLOW } from "@/lib/types";
 import { Card, CardHeader, Badge } from "@/components/ui/primitives";
@@ -36,7 +36,23 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         eyebrow={order.orderNumber}
         title={order.customerName}
         description={`${order.items.length} lines · ${order.items.reduce((sum, item) => sum + item.quantity, 0)} units · placed ${dateTime(order.createdAt)} by ${order.createdByName}`}
-        action={<OrderActions orderId={order._id.toHexString()} status={order.status} capabilities={capabilitiesFor(actor.role)} />}
+        action={
+          <div className="flex items-center gap-2">
+            {order.status === "draft" && can(actor.role, "orders.create") ? (
+              <Link
+                href={`/orders/${order._id.toHexString()}/edit`}
+                className="inline-flex h-10 items-center rounded-xl border border-line px-4 text-sm text-mist transition-colors hover:bg-panel-2 hover:text-chalk"
+              >
+                Edit draft
+              </Link>
+            ) : null}
+            <OrderActions
+              orderId={order._id.toHexString()}
+              status={order.status}
+              capabilities={capabilitiesFor(actor.role)}
+            />
+          </div>
+        }
       />
 
       <div className="grid gap-4 lg:grid-cols-3">

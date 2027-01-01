@@ -51,13 +51,15 @@ export interface CreateOrderInput {
 }
 
 /**
- * Builds an order from the catalogue. Prices, names and warehouse codes are
- * copied at this moment, so a later price change does not rewrite an order that
- * has already gone out.
+ * Everything an order needs from the catalogue, checked the same way whether the
+ * order is being created or edited. Prices, names and warehouse codes are copied
+ * at this moment, so a later price change does not rewrite an order already sent.
  */
-export async function createOrder(actor: Actor, input: CreateOrderInput): Promise<Order> {
-  assertCan(actor, "orders.create");
-  const { orders, customers, products, stock, warehouses } = await collections();
+async function buildOrderParts(
+  actor: Actor,
+  input: { customerId: string; items: { productId: string; warehouseId: string; quantity: number }[] },
+): Promise<{ customer: { _id: ObjectId; name: string }; items: OrderItem[] }> {
+  const { customers, products, stock, warehouses } = await collections();
 
   if (!ObjectId.isValid(input.customerId)) throw new OrderFailure("invalid_input", "Pick a customer.");
   const customer = await customers.findOne({
@@ -104,6 +106,19 @@ export async function createOrder(actor: Actor, input: CreateOrderInput): Promis
       warehouseCode: warehouse.code,
     });
   }
+
+  return { customer, items };
+}
+
+/**
+ * Builds an order from the catalogue. Prices, names and warehouse codes are
+ * copied at this moment, so a later price change does not rewrite an order that
+ * has already gone out.
+ */
+export async function createOrder(actor: Actor, input: CreateOrderInput): Promise<Order> {
+  assertCan(actor, "orders.create");
+  const { orders } = await collections();
+  const { customer, items } = await buildOrderParts(actor, input);
 
   const now = new Date();
   const status = input.status ?? "draft";
@@ -280,4 +295,50 @@ export async function cancelOrder(actor: Actor, orderId: string) {
       });
     }
   });
+}
+
+/**
+ * Editing an order. Only a draft can change, and the status is part of the
+ * update filter so an edit cannot land on an order that was submitted in the
+ * meantime.
+ */
+export async function updateOrder(
+  actor: Actor,
+  orderId: string,
+  input: { customerId: string; items: { productId: string; warehouseId: string; quantity: number }[]; notes?: string },
+): Promise<Order> {
+  assertCan(actor, "orders.create");
+  if (!ObjectId.isValid(orderId)) throw new OrderFailure("not_found", "Order not found.");
+
+  const { orders } = await collections();
+  const current = await orders.findOne({ _id: new ObjectId(orderId), companyId: actor.companyId });
+  if (!current) throw new OrderFailure("not_found", "Order not found.");
+  if (current.status !== "draft") {
+    throw new OrderFailure(
+      "invalid_state",
+      `${current.orderNumber} is ${current.status}. Only a draft can be edited.`,
+    );
+  }
+
+  const { customer, items } = await buildOrderParts(actor, input);
+
+  const updated = await orders.findOneAndUpdate(
+    { _id: current._id, companyId: actor.companyId, status: "draft" },
+    {
+      $set: {
+        customerId: customer._id,
+        customerName: customer.name,
+        items,
+        total: orderTotal(items),
+        notes: input.notes?.trim() || undefined,
+        updatedAt: new Date(),
+      },
+    },
+    { returnDocument: "after" },
+  );
+
+  if (!updated) {
+    throw new OrderFailure("invalid_state", `${current.orderNumber} changed while you were editing it. Reload and try again.`);
+  }
+  return updated as unknown as Order;
 }

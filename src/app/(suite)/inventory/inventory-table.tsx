@@ -16,7 +16,10 @@ export function InventoryTable({ rows }: { rows: ProductRow[] }) {
         header: "Product",
         cell: ({ row }) => (
           <Link href={`/inventory/${row.original._id}`} className="block">
-            <span className="text-[13px] text-chalk hover:text-amber">{row.original.name}</span>
+            <span className="flex items-center gap-1.5 text-[13px] text-chalk hover:text-amber">
+              {row.original.name}
+              {row.original.archived ? <Badge tone="dim">Archived</Badge> : null}
+            </span>
             <span className="block font-mono text-[11px] text-dim">{row.original.sku}</span>
           </Link>
         ),

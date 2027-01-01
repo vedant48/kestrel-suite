@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { ObjectId } from "mongodb";
 import { requireActor } from "@/lib/server/session";
 import { fail } from "@/lib/server/http";
 import { collections } from "@/lib/server/db";
 import { can } from "@/lib/permissions";
+import { createCustomer } from "@/lib/server/catalog";
 import { OrderFailure } from "@/lib/server/orders";
 
 export const dynamic = "force-dynamic";
@@ -42,27 +42,17 @@ export async function GET() {
 
 const createSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  city: z.string().trim().min(2).max(80),
-  contactEmail: z.string().trim().email(),
+  city: z.string().trim().max(80).optional(),
+  contactPhone: z.string().trim().max(40).optional(),
+  contactEmail: z.string().trim().max(160).optional(),
 });
 
 export async function POST(request: Request) {
   try {
     const actor = await requireActor();
-    if (!can(actor.role, "customers.manage")) throw new OrderFailure("forbidden", "Only an admin can add customers.");
     const body = createSchema.parse(await request.json());
-    const { customers } = await collections();
-    const count = await customers.countDocuments({ companyId: actor.companyId });
-    const _id = new ObjectId();
-    await customers.insertOne({
-      _id,
-      companyId: actor.companyId,
-      name: body.name,
-      code: `C-${String(count + 1).padStart(3, "0")}`,
-      city: body.city,
-      contactEmail: body.contactEmail,
-    });
-    return NextResponse.json({ id: _id.toHexString() }, { status: 201 });
+    const customer = await createCustomer(actor, body);
+    return NextResponse.json({ id: customer.id.toHexString() }, { status: 201 });
   } catch (error) {
     return fail(error);
   }

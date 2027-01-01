@@ -26,14 +26,27 @@ interface Line {
 export function OrderForm({
   customers,
   products,
+  orderId,
+  initial,
 }: {
-  customers: { _id: string; name: string; city: string }[];
+  customers: { _id: string; name: string; city?: string }[];
   products: ProductOption[];
+  /** Set when an existing draft is being edited rather than a new order created. */
+  orderId?: string;
+  initial?: {
+    customerId: string;
+    notes: string;
+    lines: { productId: string; warehouseId: string; quantity: number }[];
+  };
 }) {
   const router = useRouter();
-  const [customerId, setCustomerId] = useState(customers[0]?._id ?? "");
-  const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<Line[]>([{ key: 1, productId: "", warehouseId: "", quantity: 1 }]);
+  const [customerId, setCustomerId] = useState(initial?.customerId ?? customers[0]?._id ?? "");
+  const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [lines, setLines] = useState<Line[]>(
+    initial?.lines.length
+      ? initial.lines.map((line, index) => ({ key: index + 1, ...line }))
+      : [{ key: 1, productId: "", warehouseId: "", quantity: 1 }],
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,13 +79,15 @@ export function OrderForm({
       };
       if (!payload.items.length) throw new Error("Add at least one product line.");
 
-      const response = await fetch("/api/orders", {
-        method: "POST",
+      const response = await fetch(orderId ? `/api/orders/${orderId}` : "/api/orders", {
+        method: orderId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Could not create the order.");
+      if (!response.ok) {
+        throw new Error(body.error ?? (orderId ? "Could not save the order." : "Could not create the order."));
+      }
       router.push(`/orders/${body.id}`);
       router.refresh();
     } catch (caught) {
@@ -162,7 +177,7 @@ export function OrderForm({
               <Select id="customer" className="w-full" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
                 {customers.map((customer) => (
                   <option key={customer._id} value={customer._id}>
-                    {customer.name} - {customer.city}
+                    {customer.city ? `${customer.name} - ${customer.city}` : customer.name}
                   </option>
                 ))}
               </Select>
@@ -182,10 +197,10 @@ export function OrderForm({
           {error ? <p className="mt-2 text-xs text-rose">{error}</p> : null}
           <div className="mt-4 space-y-2">
             <Button variant="primary" className="w-full" onClick={() => save("submitted")} disabled={busy}>
-              {busy ? "Saving..." : "Submit for approval"}
+              {busy ? "Saving..." : orderId ? "Save and submit for approval" : "Submit for approval"}
             </Button>
             <Button variant="secondary" className="w-full" onClick={() => save("draft")} disabled={busy}>
-              Save as draft
+              {orderId ? "Save as draft" : "Save as draft"}
             </Button>
           </div>
         </Card>

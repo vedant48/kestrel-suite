@@ -58,6 +58,13 @@ export interface Product {
   unitPrice: number;
   reorderLevel: number;
   createdAt: Date;
+  /**
+   * A product with stock history is never deleted: it is archived, so old
+   * movements and old orders still point at something real. Archived products
+   * drop out of the catalogue and the order form.
+   */
+  archived?: boolean;
+  archivedAt?: Date;
 }
 
 export interface StockDoc {
@@ -97,8 +104,9 @@ export interface Customer {
   companyId: ObjectId;
   name: string;
   code: string;
-  city: string;
-  contactEmail: string;
+  city?: string;
+  contactEmail?: string;
+  contactPhone?: string;
 }
 
 export interface OrderItem {

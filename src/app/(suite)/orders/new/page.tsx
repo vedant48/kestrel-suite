@@ -15,7 +15,7 @@ export default async function NewOrderPage() {
   const { customers, products, stock, warehouses } = await collections();
   const [customerRows, productRows, stockRows, warehouseRows] = await Promise.all([
     customers.find({ companyId: actor.companyId }).sort({ name: 1 }).toArray(),
-    products.find({ companyId: actor.companyId }).sort({ name: 1 }).toArray(),
+    products.find({ companyId: actor.companyId, archived: { $ne: true } }).sort({ name: 1 }).toArray(),
     stock.find({ companyId: actor.companyId }).toArray(),
     warehouses.find({ companyId: actor.companyId }).toArray(),
   ]);

@@ -131,6 +131,15 @@ Everything lives in `src/lib/server/stock.ts` and `src/lib/server/orders.ts`.
 3. **The claim and the stock change share one transaction.** `approve`, `dispatch` and `cancel` run their stock steps inside `session.withTransaction`. If one line of a three-line order is short, the other two reservations are rolled back with it, the order stays `submitted`, and no movement rows are written.
 4. **Every change is written down.** Each primitive also inserts a `stockMovements` row with the deltas, the balances after, the reason, the actor and the order, inside the same transaction.
 
+## Create, edit and delete
+
+Everything below is admin-only except editing an order, which follows the same rule as creating one, and every check runs on the server with the company taken from the session.
+
+- **Products.** Admin creates a product from Inventory → New product, with name, SKU, category, price, reorder level and an optional opening quantity per warehouse. Creating one writes a stock row for every warehouse in the company and a stock movement for each non-zero opening, so the history is right from the first day. SKUs are unique per company and a collision is refused by name. Editing lives on the product page. Deleting only happens when the product has no stock movements at all; the moment it has history it is **archived** instead, which hides it from the catalogue and the order form while keeping old orders and movements pointing at something real. Archived products are still reachable through Inventory → Show archived, and the response says which of the two happened.
+- **Customers.** Admin creates and edits from Customers → New customer. Only a name is required; city, phone and email are optional. A customer with orders cannot be deleted, and the refusal names how many orders they have, because those orders are the record of what was sold to whom.
+- **Orders.** Sales and admin create orders, and a draft can still be edited: customer, lines and note, with the value recomputed from the catalogue. Once an order is submitted it is no longer editable; from there it moves forward or is cancelled. There is no delete: cancel is the path, and cancelling an approved or packed order hands its reserved units back.
+- **Stock movements are immutable.** No endpoint edits or deletes one, and nothing in the UI offers to. They are the audit trail: every stock number in the app can be explained by the movements that produced it, and a log you can rewrite explains nothing.
+
 ## Setup
 
 ```bash

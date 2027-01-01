@@ -187,6 +187,7 @@ export interface ProductRow {
   category: string;
   unitPrice: number;
   reorderLevel: number;
+  archived: boolean;
   available: number;
   reserved: number;
   warehouses: { warehouseId: string; code: string; available: number; reserved: number }[];
@@ -213,14 +214,28 @@ async function cached<T>(key: string, read: () => Promise<T>): Promise<T> {
 
 export async function listProducts(
   companyId: ObjectId,
-  options: { search?: string; category?: string; page: number; pageSize: number; skip: number },
+  options: {
+    search?: string;
+    category?: string;
+    archived?: "only" | "all";
+    page: number;
+    pageSize: number;
+    skip: number;
+  },
 ): Promise<Page<ProductRow>> {
   return cached(`products:${companyId.toHexString()}:${JSON.stringify(options)}`, () => readProducts(companyId, options));
 }
 
 async function readProducts(
   companyId: ObjectId,
-  options: { search?: string; category?: string; page: number; pageSize: number; skip: number },
+  options: {
+    search?: string;
+    category?: string;
+    archived?: "only" | "all";
+    page: number;
+    pageSize: number;
+    skip: number;
+  },
 ): Promise<Page<ProductRow>> {
   const { products } = await collections();
   const filter: Record<string, unknown> = { companyId };
@@ -273,6 +288,7 @@ async function readProducts(
     category: string;
     unitPrice: number;
     reorderLevel: number;
+    archived?: boolean;
     stockRows: { warehouseId: ObjectId; available: number; reserved: number }[];
     warehouseDocs: { _id: ObjectId; code: string }[];
   }[];
@@ -296,6 +312,7 @@ async function readProducts(
         category: row.category,
         unitPrice: row.unitPrice,
         reorderLevel: row.reorderLevel,
+        archived: Boolean(row.archived),
         available: warehouses.reduce((sum, entry) => sum + entry.available, 0),
         reserved: warehouses.reduce((sum, entry) => sum + entry.reserved, 0),
         warehouses,

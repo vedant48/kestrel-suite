@@ -9,6 +9,7 @@ import { money, dateTime } from "@/lib/format";
 import { Card, CardHeader, Badge } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/page-header";
 import { StockAdjust } from "./stock-adjust";
+import { ProductEditor } from "./product-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -22,11 +23,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const product = await products.findOne({ _id: new ObjectId(id), companyId: actor.companyId });
   if (!product) notFound();
 
-  const [stockRows, warehouseRows, history] = await Promise.all([
+  const [stockRows, warehouseRows, history, categoryRows] = await Promise.all([
     stock.find({ companyId: actor.companyId, productId: product._id }).toArray(),
     warehouses.find({ companyId: actor.companyId }).sort({ name: 1 }).toArray(),
     movements.find({ companyId: actor.companyId, productId: product._id }).sort({ createdAt: -1 }).limit(30).toArray(),
+    products.distinct("category", { companyId: actor.companyId }),
   ]);
+  const categories = (categoryRows as string[]).sort();
   const byId = new Map(warehouseRows.map((row) => [row._id.toHexString(), row]));
 
   return (
@@ -39,6 +42,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         eyebrow={product.sku}
         title={product.name}
         description={`${product.category} · sells at ${money(product.unitPrice)} · reorder at ${product.reorderLevel}`}
+        action={product.archived ? <Badge tone="dim">Archived</Badge> : null}
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -105,6 +109,23 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           </ul>
         </Card>
       </div>
+
+      {can(actor.role, "products.manage") ? (
+        <div className="mt-4">
+          <ProductEditor
+            product={{
+              id: product._id.toHexString(),
+              name: product.name,
+              sku: product.sku,
+              category: product.category,
+              unitPrice: product.unitPrice,
+              reorderLevel: product.reorderLevel,
+              archived: Boolean(product.archived),
+            }}
+            categories={categories}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
