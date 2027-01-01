@@ -29,9 +29,36 @@ const scenes = [
 ];
 
 const scents = [
-  { no: "01", name: "Monsoon Fig", notes: "Fig leaf / wet earth / cedar", price: "2,400", size: "220 g · 60 h" },
-  { no: "02", name: "Kerala Vetiver", notes: "Vetiver root / black tea / smoke", price: "2,600", size: "220 g · 60 h" },
-  { no: "03", name: "Coastal Salt", notes: "Sea salt / neroli / driftwood", price: "2,200", size: "220 g · 60 h" },
+  {
+    no: "01",
+    name: "Monsoon Fig",
+    notes: "Fig leaf / wet earth / cedar",
+    price: "2,400",
+    size: "220 g · 60 h",
+    image: "/aurea/scent-fig-900.webp",
+    height: 1350,
+    alt: "A lit candle in a frosted glass jar, photographed in low light",
+  },
+  {
+    no: "02",
+    name: "Kerala Vetiver",
+    notes: "Vetiver root / black tea / smoke",
+    price: "2,600",
+    size: "220 g · 60 h",
+    image: "/aurea/scent-vetiver-900.webp",
+    height: 1350,
+    alt: "A white candle on a pale table, soft daylight",
+  },
+  {
+    no: "03",
+    name: "Coastal Salt",
+    notes: "Sea salt / neroli / driftwood",
+    price: "2,200",
+    size: "220 g · 60 h",
+    image: "/aurea/scent-salt-900.webp",
+    height: 1196,
+    alt: "A candle in a dark vessel on a wooden holder",
+  },
 ];
 
 const marquee = "AUREA · SMALL BATCH · FORT KOCHI · POURED BY HAND · ";
@@ -57,6 +84,13 @@ export default function BrandPage() {
       <div className="progress" aria-hidden="true">
         <span data-progress />
       </div>
+
+      <div className="cursor-dot" data-cursor-dot aria-hidden="true" />
+      <div className="cursor-ring" data-cursor-ring aria-hidden="true">
+        <span>View</span>
+      </div>
+
+      <link rel="preload" as="image" href="/aurea/hero-900.webp" fetchPriority="high" />
 
       <header className="nav">
         <a className="nav-word" href="#top">
@@ -107,12 +141,21 @@ export default function BrandPage() {
             </div>
           </div>
 
-          <figure className="hero-plate" data-hero-plate aria-label="Monsoon Fig, 220 grams, sixty hour burn">
-            <div className="plate">
-              <span className="plate-no">01</span>
-              <span className="plate-name">Monsoon Fig</span>
-              <span className="plate-meta">220 g · 60 h</span>
-            </div>
+          <figure className="hero-media" data-hero-media data-cursor="image">
+            <img
+              src="/aurea/hero-1800.webp"
+              srcSet="/aurea/hero-900.webp 900w, /aurea/hero-1800.webp 1800w"
+              sizes="(min-width: 900px) 46vw, 100vw"
+              width={1800}
+              height={2700}
+              alt="A single candle burning in a dark room"
+              fetchPriority="high"
+              decoding="async"
+            />
+            <figcaption>
+              <span>Batch 042</span>
+              <span>Fort Kochi</span>
+            </figcaption>
           </figure>
         </section>
 
@@ -163,7 +206,17 @@ export default function BrandPage() {
 
           <div className="track" data-track>
             {scents.map((scent) => (
-              <article className="panel" data-panel key={scent.no}>
+              <article className="panel" data-panel data-cursor="image" key={scent.no}>
+                <div className="panel-media">
+                  <img
+                    src={scent.image}
+                    width={900}
+                    height={scent.height}
+                    alt={scent.alt}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
                 <div className="panel-top">
                   <span className="panel-no">{scent.no}</span>
                   <span className="panel-size">{scent.size}</span>
@@ -211,14 +264,41 @@ export default function BrandPage() {
             </dl>
           </div>
 
-          <div className="craft-plate-wrap" data-reveal>
-            <div className="craft-plate" data-parallax>
-              <span className="craft-plate-label">Batch 042 · Winter Oud</span>
-            </div>
+          <div className="craft-media" data-reveal>
+            <figure className="craft-main" data-parallax data-cursor="image">
+              <img
+                src="/aurea/craft-pour-1100.webp"
+                width={1100}
+                height={733}
+                alt="Wax being poured from a metal pitcher"
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+            <figure className="craft-inset" data-cursor="image">
+              <img
+                src="/aurea/craft-wick-1100.webp"
+                width={1100}
+                height={731}
+                alt="Rows of freshly poured candles with their wicks set"
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
           </div>
         </section>
 
         <section className="quote">
+          <figure className="close-media" data-cursor="image" data-reveal>
+            <img
+              src="/aurea/close-1400.webp"
+              width={1400}
+              height={933}
+              alt="Two hands cupped around a lit candle"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
           <blockquote data-reveal>
             <p>“The only candle I have bought twice. It smells like the rain starting.”</p>
             <footer>Meera R. · Bengaluru</footer>
@@ -232,17 +312,48 @@ export default function BrandPage() {
               <span>{marquee.repeat(3)}</span>
             </div>
           </div>
+
           <div className="foot-grid">
-            <div>
-              <span className="nav-word">Aurea</span>
-              <p className="foot-note">Fort Kochi, Kerala · hello@aurea.example</p>
+            <div className="foot-brand">
+              <span className="foot-word">Aurea</span>
+              <p className="foot-note">
+                Candles poured by four people in a room with two windows.
+                <br />
+                Fort Kochi, Kerala.
+              </p>
             </div>
-            <div className="foot-links">
-              <span>Shipping</span>
-              <span>Refills</span>
+
+            <nav className="foot-col" aria-label="Collection">
+              <h2>Collection</h2>
+              <a href="#collection">Monsoon Fig</a>
+              <a href="#collection">Kerala Vetiver</a>
+              <a href="#collection">Coastal Salt</a>
+              <a href="#collection">Refills</a>
+            </nav>
+
+            <nav className="foot-col" aria-label="House">
+              <h2>The house</h2>
+              <a href="#pour">The pour</a>
+              <a href="#craft">The room</a>
+              <span>Stockists</span>
+              <span>Shipping and returns</span>
+            </nav>
+
+            <div className="foot-col">
+              <h2>Say hello</h2>
+              <a href="mailto:hello@aurea.example">hello@aurea.example</a>
+              <span>+91 484 000 0000</span>
               <span>Instagram</span>
               <Link href="/login">Kestrel suite</Link>
             </div>
+          </div>
+
+          <div className="foot-base">
+            <span>© {new Date().getFullYear()} Aurea Home Fragrance</span>
+            <span>
+              Photography under the Unsplash License, credits in the repository
+            </span>
+            <a href="#top">Back to top</a>
           </div>
         </footer>
       </main>

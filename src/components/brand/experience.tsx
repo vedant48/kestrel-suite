@@ -58,6 +58,21 @@ export function BrandExperience() {
           scrollTrigger: { trigger: "[data-hero]", start: "top top", end: "bottom top", scrub: true },
         });
 
+        // The photograph moves less than the page does, so it reads as depth
+        // rather than as a zoom. Scaling from 1.08 keeps the frame full.
+        const heroPhoto = document.querySelector<HTMLElement>("[data-hero-media] img");
+        if (heroPhoto) {
+          gsap.fromTo(
+            heroPhoto,
+            { scale: 1.08 },
+            {
+              scale: 1,
+              ease: "none",
+              scrollTrigger: { trigger: "[data-hero]", start: "top top", end: "bottom top", scrub: true },
+            },
+          );
+        }
+
         gsap.to("[data-hero-title]", {
           yPercent: 12,
           opacity: 0.35,
@@ -192,6 +207,49 @@ export function BrandExperience() {
         gsap.to("[data-marquee]", { xPercent: -50, duration: 30, ease: "none", repeat: -1 });
       });
 
+      const root = document.documentElement;
+      const dotX = gsap.quickTo("[data-cursor-dot]", "x", { duration: 0.12, ease: "power2" });
+      const dotY = gsap.quickTo("[data-cursor-dot]", "y", { duration: 0.12, ease: "power2" });
+      const ringX = gsap.quickTo("[data-cursor-ring]", "x", { duration: 0.45, ease: "power3" });
+      const ringY = gsap.quickTo("[data-cursor-ring]", "y", { duration: 0.45, ease: "power3" });
+
+      /* -----------------------------------------------------------------
+         Cursor. Only on a device with a real pointer: the dot follows the
+         hand, the ring trails it, and the ring changes shape over a link and
+         over a photograph.
+      ----------------------------------------------------------------- */
+      const dot = document.querySelector<HTMLElement>("[data-cursor-dot]");
+      const ring = document.querySelector<HTMLElement>("[data-cursor-ring]");
+      const pointerMove = (event: PointerEvent) => {
+        dotX(event.clientX);
+        dotY(event.clientY);
+        ringX(event.clientX);
+        ringY(event.clientY);
+        const node = event.target instanceof Element ? event.target.closest("[data-cursor], a, button") : null;
+        const overImage = node?.getAttribute("data-cursor") === "image";
+        root.classList.toggle("cursor-image", Boolean(overImage));
+        root.classList.toggle("cursor-link", Boolean(node) && !overImage);
+      };
+      const pointerLeave = () => {
+        if (dot) dot.style.opacity = "0";
+        if (ring) ring.style.opacity = "0";
+      };
+      const pointerEnter = () => {
+        if (dot) dot.style.opacity = "1";
+        if (ring) ring.style.opacity = "1";
+      };
+
+      let cursorOn = false;
+      if (dot && ring && window.matchMedia("(pointer: fine)").matches) {
+        cursorOn = true;
+        root.classList.add("has-cursor");
+        dot.style.opacity = "0";
+        ring.style.opacity = "0";
+        window.addEventListener("pointermove", pointerMove, { passive: true });
+        document.addEventListener("pointerleave", pointerLeave);
+        document.addEventListener("pointerenter", pointerEnter);
+      }
+
       // A hairline at the very top showing how far down the page you are.
       const progress = gsap.to("[data-progress]", {
         scaleX: 1,
@@ -200,6 +258,12 @@ export function BrandExperience() {
       });
 
       stop = () => {
+        if (cursorOn) {
+          window.removeEventListener("pointermove", pointerMove);
+          document.removeEventListener("pointerleave", pointerLeave);
+          document.removeEventListener("pointerenter", pointerEnter);
+          root.classList.remove("has-cursor", "cursor-image", "cursor-link");
+        }
         progress.scrollTrigger?.kill();
         progress.kill();
         ctx.revert();
