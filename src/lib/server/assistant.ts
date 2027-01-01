@@ -153,7 +153,7 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
           customer: hidesMoney(actor) ? undefined : order.customerName,
           status: order.status,
           total: hidesMoney(actor) ? undefined : order.total,
-          placed: order.createdAt,
+          placed: stamp(order.createdAt),
           placedBy: order.createdByName,
           lines: order.items.map((item) => ({
             name: item.name,
@@ -165,7 +165,7 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
           })),
           timeline: order.timeline.map((entry) => ({
             status: entry.status,
-            at: entry.at,
+            at: stamp(entry.at),
             by: entry.byName,
           })),
         },
@@ -213,7 +213,7 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
           status: row.status,
           total: hidesMoney(actor) ? undefined : row.total,
           lines: row.items.length,
-          placed: row.createdAt,
+          placed: stamp(row.createdAt),
         })),
       };
     }
@@ -265,7 +265,7 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
           status: row.status,
           lines: row.items.length,
           ...(hidesMoney(actor) ? {} : { total: row.total }),
-          placed: row.createdAt,
+          placed: stamp(row.createdAt),
         })),
       };
     }
@@ -300,13 +300,13 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
             city: customer.city ?? null,
             orders: theirs.length,
             lifetimeValue: billed.reduce((sum, order) => sum + order.total, 0),
-            lastOrderAt: theirs[0]?.createdAt ?? null,
+            lastOrderAt: stamp(theirs[0]?.createdAt),
             openOrders: theirs.filter((order) => OPEN_STATUSES.includes(order.status)).length,
             recent: theirs.slice(0, 5).map((order) => ({
               number: order.orderNumber,
               status: order.status,
               total: order.total,
-              placed: order.createdAt,
+              placed: stamp(order.createdAt),
             })),
           };
         }),
@@ -358,14 +358,14 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
       const lastById = new Map(lastByCustomer.map((row) => [String(row._id), row.last as Date]));
 
       const rows = customerRows
-        .map((customer) => ({
-          name: customer.name,
-          code: customer.code,
-          lastOrderAt: lastById.get(customer._id.toHexString()) ?? null,
-        }))
-        .filter((row) => !row.lastOrderAt || row.lastOrderAt < since)
-        .sort((a, b) => (a.lastOrderAt?.getTime() ?? 0) - (b.lastOrderAt?.getTime() ?? 0))
-        .slice(0, limit);
+        .map((customer) => {
+          const last = lastById.get(customer._id.toHexString()) ?? null;
+          return { name: customer.name, code: customer.code, lastOrderAt: stamp(last), last };
+        })
+        .filter((row) => !row.last || row.last < since)
+        .sort((a, b) => (a.last?.getTime() ?? 0) - (b.last?.getTime() ?? 0))
+        .slice(0, limit)
+        .map((row) => ({ name: row.name, code: row.code, lastOrderAt: row.lastOrderAt }));
 
       return { query: "inactive_customers", days, rows };
     }
@@ -393,7 +393,7 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
           name: row.name,
           openOrders: row.openOrders,
           value: row.value,
-          oldestOpenOrder: row.oldest,
+          oldestOpenOrder: stamp(row.oldest),
         })),
       };
     }
@@ -515,7 +515,7 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
         filters: { product: request.search ?? "any", warehouse: request.warehouseCode ?? "any" },
         total: summary?.count ?? 0,
         rows: rows.map((row) => ({
-          when: row.createdAt,
+          when: stamp(row.createdAt),
           product: row.productName,
           warehouse: row.warehouseCode,
           type: row.type,
@@ -563,6 +563,24 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
     default:
       return { query: "unknown", rows: [] };
   }
+}
+
+/**
+ * Dates go to the model already written the way a person reads them. Raw ISO
+ * strings came back in the answer as "2027-01" with the rest chopped off, which
+ * looks like a bug on screen even when the data is right.
+ */
+const IST_STAMP = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function stamp(value: Date | null | undefined) {
+  return value ? IST_STAMP.format(value) : null;
 }
 
 function escapeRegex(value: string) {
