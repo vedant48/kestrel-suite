@@ -21,7 +21,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        "h-9 w-full rounded-lg border border-line bg-panel px-3 text-sm text-chalk placeholder:text-dim focus-ring",
+        "h-9 w-full max-w-full rounded-lg border border-line bg-panel px-3 text-sm text-chalk placeholder:text-dim focus-ring",
         className,
       )}
       {...props}
@@ -33,7 +33,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   return (
     <select
       className={cn(
-        "h-9 rounded-lg border border-line bg-panel px-3 text-sm text-chalk focus-ring appearance-none pr-8",
+        "h-9 max-w-full rounded-lg border border-line bg-panel px-3 text-sm text-chalk focus-ring appearance-none pr-8",
         className,
       )}
       {...props}

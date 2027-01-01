@@ -48,6 +48,8 @@ Stock can never go below zero, two approvals racing for the last units cannot bo
 
 **Aurea.** A public brand page for an invented candle label, in the same project, with GSAP scroll work (a pinned "ritual" section, reveal and parallax on the hero) that is skipped entirely when the visitor prefers reduced motion.
 
+**Assistant key (admin).** Settings lets an admin paste the company's own OpenRouter key and pick the model it should use. The key is encrypted with AES-256-GCM under a key derived from `AUTH_SECRET` before it is stored, and the screen only ever shows the last four characters and the date it was saved; there is no path that returns it to a browser. Saving tests the exact key-and-model pair with one cheap call and refuses to store something that does not work, and the same test can be run again later from the screen. The assistant tries the company's model with the company's key, then the company's key with the fallback chain, then the app's key and chain, so a broken company key degrades instead of breaking. Every assistant usage row records which key paid and which model answered.
+
 ## Stack
 
 - Next.js 16 (App Router, server components for reads, route handlers for writes), TypeScript
@@ -169,6 +171,9 @@ The test file covers: approval reserves, dispatch deducts, rejection touches not
 - **`reserved` is a column, not a calculation.** It makes dispatch and cancellation single-document updates instead of scans over order history.
 - **Permissions live in one map** (`src/lib/permissions.ts`) and every route handler asks it. The UI hides buttons with the same map, but hiding is never the guard.
 - **Free tiers everywhere.** Atlas M0, Vercel hobby, OpenRouter free model. No paid service is required to run this.
+- **One round trip per page.** The dashboard reads its numbers from two `$facet` pipelines run in parallel with the movement list and the product count; the list pages get their rows and their total from a single `$facet`. The first version awaited ten queries in a row on the dashboard, which is ten round trips, and that is where the second of waiting went.
+- **The app runs next to the database.** `vercel.json` pins the functions to `bom1` because the Atlas cluster is in Mumbai. The default region put every query on a 250ms round trip to another continent.
+- **Short caches, not stale data.** Dashboard aggregates are held for 30 seconds per company and list pages for 15, in process memory. A stock adjustment still shows up before anyone can click twice, and clicking back to a page you just left does not recompute it.
 
 ## Known gaps
 
@@ -178,6 +183,7 @@ The test file covers: approval reserves, dispatch deducts, rejection touches not
 - No pagination on the customer list (48 rows in the seed), and the assistant caps its result sets at 20 rows.
 - Atlas network access is open (`0.0.0.0/0`) because Vercel's serverless IPs are not fixed. A production deployment would use Atlas private endpoints.
 - The brand page is a landing page only: no cart, no checkout, no CMS.
+- The company-key screen has been tested end to end on the failure path (a bad key is rejected with the provider's message and nothing is stored) and on the permission path (a non-admin gets 403 on read and write). The success path has only been exercised against the app's own key, because a second real OpenRouter key was not available to test with.
 
 ## Project layout
 

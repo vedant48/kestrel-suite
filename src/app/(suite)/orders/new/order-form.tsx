@@ -158,7 +158,7 @@ export function OrderForm({
         </div>
       </Card>
 
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <Card>
           <CardHeader title="Customer" />
           <div className="space-y-3 px-5 py-4">
