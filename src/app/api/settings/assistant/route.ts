@@ -66,6 +66,11 @@ export async function PUT(request: Request) {
 
     const typedKey = body.apiKey?.trim();
     const existing = await companyKey(actor.companyId);
+    // Nothing typed and nothing on file: there is nothing to save, so say that
+    // instead of reporting a save that stored no key.
+    if (!typedKey && !existing) {
+      return NextResponse.json({ error: "Enter an OpenRouter key first." }, { status: 400 });
+    }
     const keyToTest = typedKey && typedKey.length > 0 ? typedKey : existing?.key;
     const modelToTest = (body.model ?? "").trim() || (await readCompanyAiSettings(actor.companyId))?.model?.trim() || APP_MODEL;
 

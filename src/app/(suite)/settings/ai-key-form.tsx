@@ -32,12 +32,17 @@ export function AiKeyForm({ initial, company }: { initial: PublicAiSettings; com
         setSettings(payload as PublicAiSettings);
         setApiKey("");
         setModel((payload as PublicAiSettings).model);
+        const saved = payload as PublicAiSettings;
         setStatus({
           tone: "ok",
           text:
             method === "DELETE"
               ? "Company key removed. The assistant is back on the app key."
-              : "Saved. The assistant now uses this key for this company.",
+              : apiKey.trim()
+                ? "Saved. The assistant now uses this key for this company."
+                : saved.configured
+                  ? "Model saved. The assistant keeps using the key already on file."
+                  : "Saved. The assistant is on the app's shared key.",
         });
       }
     } catch (error) {
