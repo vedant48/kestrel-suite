@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, Boxes, ClipboardList, LogOut, Menu, Sparkles, Store, X } from "lucide-react";
+import { BarChart3, Boxes, ClipboardList, ExternalLink, LogOut, Menu, Sparkles, Store, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { signOutAction } from "@/app/(suite)/session-actions";
 import { roleLabels } from "@/lib/permissions";
@@ -85,6 +85,22 @@ export function Shell({
               </li>
             );
           })}
+          {/*
+            The Aurea brand page is public and sits outside the signed-in shell.
+            Without an entry here nobody browsing the app ever finds it.
+          */}
+          <li>
+            <a
+              href="/brand"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-mist transition-colors hover:bg-panel hover:text-chalk"
+            >
+              <ExternalLink className="h-4 w-4" strokeWidth={1.7} />
+              Aurea brand page
+            </a>
+          </li>
         </ul>
       </div>
     </div>
