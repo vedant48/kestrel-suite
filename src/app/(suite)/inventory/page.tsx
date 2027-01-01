@@ -81,7 +81,8 @@ export default async function InventoryPage({
         <InventoryTable rows={result.rows} />
         <div className="flex items-center justify-between border-t border-line-soft px-4 py-3 text-xs text-dim">
           <span>
-            {result.total} {showArchived ? "archived products" : "products"} · page {result.page} of {result.pageCount}
+            {result.total} {showArchived ? "archived" : ""} product{result.total === 1 ? "" : "s"} · page {result.page} of{" "}
+            {result.pageCount}
           </span>
           <div className="flex gap-2">
             <Link
