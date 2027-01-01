@@ -10,6 +10,8 @@
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   if (reduce.matches) return;
 
+  try {
+
   var gsap = window.gsap;
   var ScrollTrigger = window.ScrollTrigger;
   gsap.registerPlugin(ScrollTrigger);
@@ -210,5 +212,11 @@
       dot.style.opacity = "0";
       ring.style.opacity = "0";
     });
+  }
+  } catch (error) {
+    // If the motion layer cannot start, take the hidden states off so the
+    // stylesheet shows the plain stacked page instead of a half-broken one.
+    document.documentElement.classList.remove("js", "has-cursor", "cursor-image", "cursor-link");
+    console.error("Aurea motion layer failed to start", error);
   }
 })();

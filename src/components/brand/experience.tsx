@@ -23,6 +23,7 @@ export function BrandExperience() {
     let stop: (() => void) | undefined;
 
     (async () => {
+      try {
       const [{ gsap }, { ScrollTrigger }, { default: Lenis }] = await Promise.all([
         import("gsap"),
         import("gsap/ScrollTrigger"),
@@ -271,6 +272,12 @@ export function BrandExperience() {
         lenis.destroy();
         ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
       };
+      } catch (error) {
+        // If the motion layer cannot start, take the hidden states off and let
+        // the stylesheet show the plain stacked page.
+        document.documentElement.classList.remove("js", "has-cursor", "cursor-image", "cursor-link");
+        console.error("Aurea motion layer failed to start", error);
+      }
     })();
 
     return () => {
