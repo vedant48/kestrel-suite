@@ -315,15 +315,15 @@ describe("customer queries", () => {
 describe("stock queries", () => {
   it("shows a product's price, category, archived state and stock in every warehouse", async () => {
     const result = (await assistant.runQuery(admin, { name: "product_lookup", search: "Aam Panna" })) as {
-      rows: { price: number; category: string; archived: boolean; available: number; reserved: number; onHand: number; warehouses: unknown[] }[];
+      rows: { price: number; category: string; archived: boolean; availableUnits: number; reservedUnits: number; onHandUnits: number; warehouses: unknown[] }[];
     };
     expect(result.rows[0]).toMatchObject({
       price: 375,
       category: "Beverages",
       archived: false,
-      available: 827,
-      reserved: 86,
-      onHand: 913,
+      availableUnits: 827,
+      reservedUnits: 86,
+      onHandUnits: 913,
     });
     expect(result.rows[0].warehouses).toHaveLength(2);
   });
@@ -337,11 +337,11 @@ describe("stock queries", () => {
 
   it("summarises every warehouse", async () => {
     const result = (await assistant.runQuery(admin, { name: "warehouse_summary" })) as {
-      rows: { code: string; available: number; belowReorder: number }[];
+      rows: { code: string; availableUnits: number; productsBelowReorder: number }[];
     };
     const pune = result.rows.find((row) => row.code === "PNQ-01");
-    expect(pune?.available).toBe(417);
-    expect(pune?.belowReorder).toBe(1);
+    expect(pune?.availableUnits).toBe(417);
+    expect(pune?.productsBelowReorder).toBe(1);
     expect(result.rows.map((row) => row.code)).not.toContain("COK-01");
   });
 

@@ -437,9 +437,9 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
             price: product.unitPrice,
             archived: Boolean(product.archived),
             reorderLevel: product.reorderLevel,
-            available,
-            reserved,
-            onHand: available + reserved,
+            availableUnits: available,
+            reservedUnits: reserved,
+            onHandUnits: available + reserved,
             hasStock: available > 0,
             warehouses: perWarehouse,
           };
@@ -491,10 +491,11 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
             code: warehouse.code,
             city: warehouse.city,
             products: rows.length,
-            available: rows.reduce((sum, entry) => sum + entry.available, 0),
-            reserved: rows.reduce((sum, entry) => sum + entry.reserved, 0),
-            belowReorder: rows.filter((entry) => entry.available <= (reorderById.get(entry.productId.toHexString()) ?? 0))
-              .length,
+            availableUnits: rows.reduce((sum, entry) => sum + entry.available, 0),
+            reservedUnits: rows.reduce((sum, entry) => sum + entry.reserved, 0),
+            productsBelowReorder: rows.filter(
+              (entry) => entry.available <= (reorderById.get(entry.productId.toHexString()) ?? 0),
+            ).length,
           };
         }),
       };
@@ -806,6 +807,8 @@ Rules:
 - Answer from the JSON data below. Never invent products, order numbers, customers or totals.
 - If the data does not answer the question, say in one short sentence what you can answer instead, choosing from: order status by number, a customer's orders and value, top customers, inactive customers, customers with open orders, stock of a product by name or SKU, low stock, warehouse summaries, stock movements, orders by status, customer, date range or value band, and best sellers.
 - Be brief: two or three sentences, or a short list. Use Indian rupee formatting when you mention money.
+- Stock counts are units, never rupees. Only fields named total, value, lifetimeValue, price or amount are money.
+- When the data breaks a number down (per warehouse, per line, per customer), give the breakdown rather than only the total.
 ${hidesMoney(actor) ? "- This user cannot see order values, customer names or customer records; do not reveal them.\n" : ""}Data:
 ${JSON.stringify(data).slice(0, 6000)}`;
 }
