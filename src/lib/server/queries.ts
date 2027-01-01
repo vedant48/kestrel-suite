@@ -192,11 +192,37 @@ export interface ProductRow {
   warehouses: { warehouseId: string; code: string; available: number; reserved: number }[];
 }
 
+/**
+ * A tiny per-process cache for list pages.
+ *
+ * These pages are read far more often than the data changes, and the numbers
+ * have to be right: fifteen seconds is short enough that a stock adjustment
+ * shows up before anyone can click twice, and long enough that paging back and
+ * forth does not re-run the aggregation.
+ */
+const listCache = new Map<string, { at: number; value: unknown }>();
+const LIST_TTL_MS = 15_000;
+
+async function cached<T>(key: string, read: () => Promise<T>): Promise<T> {
+  const hit = listCache.get(key);
+  if (hit && Date.now() - hit.at < LIST_TTL_MS) return hit.value as T;
+  const value = await read();
+  listCache.set(key, { at: Date.now(), value });
+  return value;
+}
+
 export async function listProducts(
   companyId: ObjectId,
   options: { search?: string; category?: string; page: number; pageSize: number; skip: number },
 ): Promise<Page<ProductRow>> {
-  const { products, stock, warehouses } = await collections();
+  return cached(`products:${companyId.toHexString()}:${JSON.stringify(options)}`, () => readProducts(companyId, options));
+}
+
+async function readProducts(
+  companyId: ObjectId,
+  options: { search?: string; category?: string; page: number; pageSize: number; skip: number },
+): Promise<Page<ProductRow>> {
+  const { products } = await collections();
   const filter: Record<string, unknown> = { companyId };
   if (options.search) {
     const safe = options.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -204,34 +230,65 @@ export async function listProducts(
   }
   if (options.category) filter.category = options.category;
 
-  const [rows, total] = await Promise.all([
-    products.find(filter).sort({ name: 1 }).skip(options.skip).limit(options.pageSize).toArray(),
-    products.countDocuments(filter),
-  ]);
+  // One round trip: the page of products, their stock in every warehouse, the
+  // company's warehouse codes and the total count, all in a single $facet.
+  const [facet] = await products
+    .aggregate([
+      { $match: filter },
+      {
+        $facet: {
+          rows: [
+            { $sort: { name: 1 } },
+            { $skip: options.skip },
+            { $limit: options.pageSize },
+            {
+              $lookup: {
+                from: "stock",
+                let: { productId: "$_id" },
+                pipeline: [
+                  { $match: { $expr: { $eq: ["$productId", "$$productId"] }, companyId } },
+                  { $project: { warehouseId: 1, available: 1, reserved: 1 } },
+                ],
+                as: "stockRows",
+              },
+            },
+            {
+              $lookup: {
+                from: "warehouses",
+                pipeline: [{ $match: { companyId } }, { $project: { code: 1 } }],
+                as: "warehouseDocs",
+              },
+            },
+          ],
+          total: [{ $count: "count" }],
+        },
+      },
+    ])
+    .toArray();
 
-  const ids = rows.map((row) => row._id);
-  const [stockRows, warehouseRows] = await Promise.all([
-    stock.find({ companyId, productId: { $in: ids } }).toArray(),
-    warehouses.find({ companyId }).toArray(),
-  ]);
-  const codeById = new Map(warehouseRows.map((row) => [row._id.toHexString(), row.code]));
-
-  const byProduct = new Map<string, ProductRow["warehouses"]>();
-  for (const row of stockRows) {
-    const key = row.productId.toHexString();
-    const list = byProduct.get(key) ?? [];
-    list.push({
-      warehouseId: row.warehouseId.toHexString(),
-      code: codeById.get(row.warehouseId.toHexString()) ?? "",
-      available: row.available,
-      reserved: row.reserved,
-    });
-    byProduct.set(key, list);
-  }
+  const rows = (facet?.rows ?? []) as {
+    _id: ObjectId;
+    sku: string;
+    name: string;
+    category: string;
+    unitPrice: number;
+    reorderLevel: number;
+    stockRows: { warehouseId: ObjectId; available: number; reserved: number }[];
+    warehouseDocs: { _id: ObjectId; code: string }[];
+  }[];
+  const total = (facet?.total?.[0]?.count ?? 0) as number;
 
   return {
     rows: rows.map((row) => {
-      const list = byProduct.get(row._id.toHexString()) ?? [];
+      const codeById = new Map(row.warehouseDocs.map((entry) => [entry._id.toHexString(), entry.code]));
+      const warehouses = row.stockRows
+        .map((entry) => ({
+          warehouseId: entry.warehouseId.toHexString(),
+          code: codeById.get(entry.warehouseId.toHexString()) ?? "",
+          available: entry.available,
+          reserved: entry.reserved,
+        }))
+        .sort((a, b) => a.code.localeCompare(b.code));
       return {
         _id: row._id.toHexString(),
         sku: row.sku,
@@ -239,9 +296,9 @@ export async function listProducts(
         category: row.category,
         unitPrice: row.unitPrice,
         reorderLevel: row.reorderLevel,
-        available: list.reduce((sum, entry) => sum + entry.available, 0),
-        reserved: list.reduce((sum, entry) => sum + entry.reserved, 0),
-        warehouses: list.sort((a, b) => a.code.localeCompare(b.code)),
+        available: warehouses.reduce((sum, entry) => sum + entry.available, 0),
+        reserved: warehouses.reduce((sum, entry) => sum + entry.reserved, 0),
+        warehouses,
       };
     }),
     page: options.page,
@@ -252,6 +309,13 @@ export async function listProducts(
 }
 
 export async function listOrders(
+  companyId: ObjectId,
+  options: { status?: string; search?: string; page: number; pageSize: number; skip: number },
+) {
+  return cached(`orders:${companyId.toHexString()}:${JSON.stringify(options)}`, () => readOrders(companyId, options));
+}
+
+async function readOrders(
   companyId: ObjectId,
   options: { status?: string; search?: string; page: number; pageSize: number; skip: number },
 ) {
@@ -266,10 +330,43 @@ export async function listOrders(
     ];
   }
 
-  const [rows, total] = await Promise.all([
-    orders.find(filter).sort({ createdAt: -1 }).skip(options.skip).limit(options.pageSize).toArray(),
-    orders.countDocuments(filter),
-  ]);
+  // The page and the count in one round trip.
+  const [facet] = await orders
+    .aggregate([
+      { $match: filter },
+      {
+        $facet: {
+          rows: [
+            { $sort: { createdAt: -1 } },
+            { $skip: options.skip },
+            { $limit: options.pageSize },
+            {
+              $project: {
+                orderNumber: 1,
+                customerName: 1,
+                status: 1,
+                total: 1,
+                createdAt: 1,
+                items: 1,
+              },
+            },
+          ],
+          total: [{ $count: "count" }],
+        },
+      },
+    ])
+    .toArray();
+
+  const rows = (facet?.rows ?? []) as {
+    _id: ObjectId;
+    orderNumber: string;
+    customerName: string;
+    status: OrderStatus;
+    total: number;
+    createdAt: Date;
+    items: { quantity: number }[];
+  }[];
+  const total = (facet?.total?.[0]?.count ?? 0) as number;
 
   return {
     rows: rows.map((row) => ({

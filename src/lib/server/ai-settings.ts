@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 import { collections } from "./db";
 import { decryptSecret, encryptSecret, maskSecret } from "./crypto";
+import type { CompanyAiSettings } from "../types";
 
 /**
  * A company can bring its own OpenRouter key and model.
@@ -52,7 +53,9 @@ export async function readCompanyAiSettings(companyId: ObjectId) {
 }
 
 /** The only shape of these settings that may cross the network to a browser. */
-export function toPublicSettings(doc: Awaited<ReturnType<typeof readCompanyAiSettings>>): PublicAiSettings {
+export function toPublicSettings(
+  doc: (Omit<CompanyAiSettings, "_id"> & { _id?: ObjectId }) | null,
+): PublicAiSettings {
   const model = doc?.model?.trim();
   return {
     configured: Boolean(doc?.keyCipher),
