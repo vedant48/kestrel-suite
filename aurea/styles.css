@@ -1,3 +1,28 @@
+/* Fonts are self-hosted: one less third-party request before the first paint. */
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/instrument-serif-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/inter-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/inter-500.woff2") format("woff2");
+}
+
 /* Aurea - standalone site stylesheet.
    Same rules as the brand page inside the Kestrel suite; the only difference is
    that the fonts are loaded from Google Fonts instead of next/font. */
