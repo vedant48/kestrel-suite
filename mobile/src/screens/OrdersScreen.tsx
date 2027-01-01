@@ -55,10 +55,10 @@ export default function OrdersScreen({
         subtitle={rows ? `${toPack} to pack · ${toDispatch} to dispatch` : undefined}
         action={
           <View style={styles.actions}>
-            <Pressable onPress={onProducts} hitSlop={10}>
+            <Pressable accessibilityRole="button" onPress={onProducts} hitSlop={10}>
               <Text style={styles.actionText}>Products</Text>
             </Pressable>
-            <Pressable onPress={onSignOut} hitSlop={10}>
+            <Pressable accessibilityRole="button" onPress={onSignOut} hitSlop={10}>
               <Text style={styles.actionMuted}>Sign out</Text>
             </Pressable>
           </View>

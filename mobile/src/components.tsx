@@ -34,7 +34,13 @@ export function Header({
     <View style={styles.header}>
       <View style={styles.headerRow}>
         {onBack ? (
-          <Pressable onPress={onBack} hitSlop={12} style={styles.backButton}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            onPress={onBack}
+            hitSlop={12}
+            style={styles.backButton}
+          >
             <Text style={styles.backText}>Back</Text>
           </Pressable>
         ) : null}
