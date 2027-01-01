@@ -22,8 +22,8 @@ Every screenshot below is the deployed app on Vercel, signed in as the Aarambh a
 | Kestrel Orders: status tabs, sortable columns, server-side paging | One order: lines with the price they were placed at, and the full timeline |
 | ![New order](docs/screenshots/new-order.png) | ![Customers](docs/screenshots/customers.png) |
 | Creating an order as sales | Retail customers and what they have bought |
-| ![Assistant](docs/screenshots/assistant.png) | |
-| The assistant answering a stock question from the live database | |
+| ![Assistant](docs/screenshots/assistant.png) | ![Settings](docs/screenshots/settings.png) |
+| The assistant answering a stock question from the live database | Assistant key: a company brings its own OpenRouter key, encrypted and never shown back |
 
 ## What it does
 
