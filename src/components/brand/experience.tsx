@@ -73,7 +73,7 @@ export function BrandExperience() {
 
         mm.add("(min-width: 768px)", () => {
           const scenes = gsap.utils.toArray<HTMLElement>("[data-scene]");
-          gsap.set(scenes.slice(1), { opacity: 0, yPercent: 12 });
+          gsap.set(scenes.slice(1), { opacity: 0, yPercent: 6 });
 
           const story = gsap.timeline({
             scrollTrigger: {
@@ -92,9 +92,12 @@ export function BrandExperience() {
             // The two scenes overlap and move in opposite directions, so the
             // section never goes blank between beats and the change reads as a
             // slide rather than a dissolve.
+            // Fully overlapped cross-fade: what leaves and what arrives add up
+            // to one visible scene at every point of the scroll, so the pinned
+            // section never goes dim between beats.
             story
-              .to(scenes[index - 1], { opacity: 0, yPercent: -12, duration: 0.9 }, index - 0.95)
-              .to(scene, { opacity: 1, yPercent: 0, duration: 0.95 }, index - 0.35);
+              .to(scenes[index - 1], { opacity: 0, yPercent: -6, duration: 1 }, index - 1)
+              .to(scene, { opacity: 1, yPercent: 0, duration: 1 }, index - 1);
           });
 
           story.to("[data-story-rail]", { scaleX: 1, duration: scenes.length - 1, ease: "none" }, 0);
