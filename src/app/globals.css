@@ -28,6 +28,13 @@
     background: var(--color-ink);
     color: var(--color-chalk);
     -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+  /* Numbers line up in tables and on the dashboard cards. */
+  table,
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
   ::selection {
     background: var(--color-amber);

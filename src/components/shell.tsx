@@ -30,8 +30,8 @@ export function Shell({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const nav = (
-    <nav className="flex h-full flex-col gap-6">
+  const navSections = (
+    <>
       <div className="flex items-center gap-2.5 px-1">
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber text-sm font-bold text-[#171006]">K</span>
         <div>
@@ -88,7 +88,12 @@ export function Shell({
         </ul>
       </div>
 
-      <div className="mt-auto rounded-2xl border border-line-soft bg-panel/70 p-3">
+    </>
+  );
+
+  // Kept out of the scrolling area: on a phone this has to stay reachable.
+  const userBlock = (
+    <div className="rounded-xl border border-line-soft bg-panel/70 p-3">
         <p className="truncate text-sm text-chalk">{user.name}</p>
         <p className="truncate text-[11px] text-dim">{user.email}</p>
         <div className="mt-2 flex items-center justify-between">
@@ -101,13 +106,15 @@ export function Shell({
             </button>
           </form>
         </div>
-      </div>
-    </nav>
+    </div>
   );
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="hidden border-r border-line-soft bg-[#0c0f13] p-4 lg:block">{nav}</aside>
+      <aside className="hidden flex-col gap-6 border-r border-line-soft bg-[#0c0f13] p-4 lg:flex">
+        <div className="min-h-0 flex-1 overflow-y-auto">{navSections}</div>
+        {userBlock}
+      </aside>
 
       <div className="flex min-h-dvh flex-col">
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line-soft bg-ink/85 px-4 py-3 backdrop-blur lg:hidden">
@@ -121,11 +128,25 @@ export function Shell({
         {open ? (
           <div className="fixed inset-0 z-40 lg:hidden">
             <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
-            <div className="absolute left-0 top-0 h-full w-72 border-r border-line bg-[#0c0f13] p-4">
-              <button onClick={() => setOpen(false)} className="mb-4 ml-auto flex rounded-lg border border-line p-1.5 text-mist">
-                <X className="h-4 w-4" />
-              </button>
-              {nav}
+            {/*
+              A flex column at 100dvh, not 100%: on a phone the browser chrome makes
+              100% taller than what you can actually see, which is why the user block
+              and the sign-out button were falling off the bottom of the drawer.
+              The middle scrolls, the user block stays pinned, and the bottom padding
+              clears the home indicator on an iPhone.
+            */}
+            <div
+              className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-line bg-[#0c0f13]"
+              style={{ height: "100dvh", paddingBottom: "env(safe-area-inset-bottom)" }}
+            >
+              <div className="flex items-center justify-between px-4 pb-2 pt-4">
+                <span className="text-[11px] uppercase tracking-[0.18em] text-dim">Menu</span>
+                <button onClick={() => setOpen(false)} className="flex rounded-lg border border-line p-1.5 text-mist">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-4">{navSections}</div>
+              <div className="px-4 pb-3 pt-3">{userBlock}</div>
             </div>
           </div>
         ) : null}

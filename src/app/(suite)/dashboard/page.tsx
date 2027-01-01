@@ -32,7 +32,7 @@ export default async function DashboardPage() {
         action={
           <Link
             href="/orders/new"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-amber px-4 text-sm font-medium text-[#171006] hover:bg-[#f6c463]"
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-amber px-3.5 text-[13px] font-medium text-[#171006] hover:bg-[#f6c463]"
           >
             New order <ArrowUpRight className="h-4 w-4" />
           </Link>
@@ -43,11 +43,11 @@ export default async function DashboardPage() {
         {stats.map((stat) => (
           <Card key={stat.label} className="p-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs text-dim">{stat.label}</p>
-              <stat.icon className="h-4 w-4 text-dim" strokeWidth={1.6} />
+              <p className="text-[10px] uppercase tracking-[0.14em] text-dim">{stat.label}</p>
+              <stat.icon className="h-3.5 w-3.5 text-dim" strokeWidth={1.6} />
             </div>
-            <p className="mt-3 text-2xl font-semibold tracking-tight">{stat.value}</p>
-            <p className="mt-0.5 text-[11px] text-dim">{stat.hint}</p>
+            <p className="mt-2.5 text-[26px] font-semibold leading-none tracking-[-0.03em] tabular text-chalk">{stat.value}</p>
+            <p className="mt-1.5 text-[11px] text-dim">{stat.hint}</p>
           </Card>
         ))}
       </div>
