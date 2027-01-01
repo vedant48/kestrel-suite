@@ -328,6 +328,20 @@ describe("stock queries", () => {
     expect(result.rows[0].warehouses).toHaveLength(2);
   });
 
+  it("finds a product when the words arrive out of order", async () => {
+    const result = (await assistant.runQuery(admin, { name: "product_lookup", search: "Panna Aam" })) as {
+      rows: { sku: string }[];
+    };
+    expect(result.rows.map((row) => row.sku)).toContain("AD-BEV-018");
+  });
+
+  it("finds a customer when the words arrive out of order", async () => {
+    const result = (await assistant.runQuery(admin, { name: "customer_lookup", search: "Stores Anand" })) as {
+      rows: { name: string }[];
+    };
+    expect(result.rows.map((row) => row.name)).toContain("Anand Stores");
+  });
+
   it("says when a product is archived", async () => {
     const result = (await assistant.runQuery(admin, { name: "product_lookup", search: "AD-BEV-900" })) as {
       rows: { archived: boolean }[];

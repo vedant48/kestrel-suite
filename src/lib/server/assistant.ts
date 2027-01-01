@@ -273,9 +273,8 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
     case "customer_lookup": {
       const term = (request.search ?? request.customer ?? "").trim();
       if (!term) return { query: "customer_lookup", rows: [], note: "No customer name was given." };
-      const regex = { $regex: escapeRegex(term), $options: "i" };
       const found = await customers
-        .find({ companyId: actor.companyId, $or: [{ name: regex }, { code: regex }] })
+        .find({ companyId: actor.companyId, ...everyWordIn(term.split(/\s+/), ["name", "code"]) })
         .limit(limit)
         .toArray();
       if (!found.length) return { query: "customer_lookup", search: term, rows: [] };
@@ -400,14 +399,13 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
     }
 
     case "product_lookup": {
-      const search = escapeRegex((request.search ?? "").trim());
-      if (!search) return { query: "product_lookup", rows: [], note: "No product name or SKU was given." };
+      const words = (request.search ?? "").trim().split(/\s+/);
+      if (!words.filter(Boolean).length) {
+        return { query: "product_lookup", rows: [], note: "No product name or SKU was given." };
+      }
 
       const productRows = await products
-        .find({
-          companyId: actor.companyId,
-          $or: [{ name: { $regex: search, $options: "i" } }, { sku: { $regex: search, $options: "i" } }],
-        })
+        .find({ companyId: actor.companyId, ...everyWordIn(words, ["name", "sku"]) })
         .limit(limit)
         .toArray();
       if (!productRows.length) return { query: "product_lookup", search: request.search ?? "", rows: [] };
@@ -503,7 +501,7 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
 
     case "stock_movements": {
       const filter: Record<string, unknown> = { companyId: actor.companyId, createdAt: { $gte: since } };
-      if (request.search) filter.productName = { $regex: escapeRegex(request.search), $options: "i" };
+      if (request.search) Object.assign(filter, everyWordIn(request.search.split(/\s+/), ["productName"]));
       if (request.warehouseCode) filter.warehouseCode = request.warehouseCode.toUpperCase();
 
       const rows = await movements.find(filter).sort({ createdAt: -1 }).limit(limit).toArray();
@@ -569,6 +567,27 @@ export async function runQuery(actor: Actor, request: QueryRequest) {
 
 function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Every word has to appear somewhere in one of the given fields.
+ *
+ * A single regex over the whole phrase looked right until someone typed "Aam
+ * Panna 1 kg" and the words arrived out of order or with a number dropped; then
+ * the phrase matched nothing and the assistant said it had no data. Matching
+ * word by word is what people expect from a search box.
+ */
+function everyWordIn(words: string[], fields: string[]) {
+  const tokens = words
+    .map((word) => word.trim())
+    .filter(Boolean)
+    .map(escapeRegex);
+  if (!tokens.length) return {};
+  return {
+    $and: tokens.map((token) => ({
+      $or: fields.map((field) => ({ [field]: { $regex: token, $options: "i" } })),
+    })),
+  };
 }
 
 /**
@@ -757,7 +776,7 @@ function phraseFrom(question: string) {
   const words = question
     .replace(/[?.!,]/g, " ")
     .split(/\s+/)
-    .filter((word) => word && !STOP_WORDS.has(word.toLowerCase()) && !/^\d+$/.test(word));
+    .filter((word) => word && !STOP_WORDS.has(word.toLowerCase()) && !/^\d{1,3}$/.test(word));
   // A name is at least two words in this catalogue ("Anand Stores"); a single
   // leftover word is more likely noise than a name.
   if (words.length < 1) return undefined;
