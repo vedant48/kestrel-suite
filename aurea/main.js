@@ -111,13 +111,13 @@
     gsap.utils.toArray("[data-scene]").forEach(function (scene) {
       gsap.fromTo(
         scene,
-        { opacity: 0, y: 26 },
+        { opacity: 0.25, y: 26 },
         {
           opacity: 1,
           y: 0,
           duration: 0.9,
           ease: "power2.out",
-          scrollTrigger: { trigger: scene, start: "top 88%" },
+          scrollTrigger: { trigger: scene, start: "top 92%" },
         },
       );
     });

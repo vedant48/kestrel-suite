@@ -451,6 +451,7 @@ html[data-aurea="seen"] .curtain {
 
 .panel {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   width: min(78vw, 380px);
   background: var(--ink-2);

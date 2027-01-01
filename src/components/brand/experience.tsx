@@ -142,15 +142,17 @@ export function BrandExperience() {
            fade as they come into view, and the gallery scrolls by thumb. */
         mm.add("(max-width: 767px)", () => {
           gsap.utils.toArray<HTMLElement>("[data-scene]").forEach((scene) => {
+            // Starts readable rather than invisible: a scene that never gets
+            // its trigger is still legible at this opacity.
             gsap.fromTo(
               scene,
-              { opacity: 0, y: 26 },
+              { opacity: 0.25, y: 26 },
               {
                 opacity: 1,
                 y: 0,
                 duration: 0.9,
                 ease: "power2.out",
-                scrollTrigger: { trigger: scene, start: "top 88%" },
+                scrollTrigger: { trigger: scene, start: "top 92%" },
               },
             );
           });
