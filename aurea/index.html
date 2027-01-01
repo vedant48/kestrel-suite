@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aurea - Small batch candles</title>
+    <meta
+      name="description"
+      content="Hand poured candles and home fragrance, made in small batches in Fort Kochi."
+    />
+    <meta name="theme-color" content="#0b0a08" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="preload" as="image" href="images/hero-900.webp" fetchpriority="high" />
+    <link rel="stylesheet" href="styles.css" />
+
+    <script>
+      // Mark the document as scripted before anything paints, so the stylesheet
+      // can hide what is about to animate in, and remember a visit so a
+      // returning reader never sits through the curtain again.
+      try {
+        var d = document.documentElement;
+        d.classList.add("js");
+        if (sessionStorage.getItem("aurea:seen")) d.dataset.aurea = "seen";
+        else sessionStorage.setItem("aurea:seen", "1");
+      } catch (e) {}
+    </script>
+  </head>
+
+  <body>
+    <div class="brand-page">
+      <div class="curtain" aria-hidden="true"><span class="curtain-word">Aurea</span></div>
+      <div class="progress" aria-hidden="true"><span data-progress></span></div>
+
+      <div class="cursor-dot" data-cursor-dot aria-hidden="true"></div>
+      <div class="cursor-ring" data-cursor-ring aria-hidden="true"><span>View</span></div>
+
+      <header class="nav">
+        <a class="nav-word" href="#top">Aurea</a>
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#pour">The pour</a>
+          <a href="#collection">Collection</a>
+          <a href="#craft">Craft</a>
+        </nav>
+        <a class="nav-cta" href="#collection">Shop</a>
+      </header>
+
+      <main id="top">
+        <section class="hero" data-hero>
+          <div class="hero-copy">
+            <p class="eyebrow" data-hero-meta>Small batch · Fort Kochi · Since 2019</p>
+            <h1 class="hero-title" data-hero-title>
+              <span class="mask"><span class="mask-line" data-line>Light,</span></span>
+              <span class="mask"><span class="mask-line" data-line>poured</span></span>
+              <span class="mask"><span class="mask-line" data-line>slowly.</span></span>
+            </h1>
+            <p class="hero-sub" data-hero-sub>
+              Coconut and soy wax, cotton wicks, fragrance blended by hand in lots of forty.
+              Sixty hours of burn in every vessel, and nothing in it you would not want in your home.
+            </p>
+            <div class="hero-cta" data-hero-cta>
+              <a class="button" href="#collection">Explore the collection</a>
+              <span class="hero-note">Free shipping over 2,500</span>
+            </div>
+          </div>
+
+          <figure class="hero-media" data-hero-media data-cursor="image">
+            <img
+              src="images/hero-1800.webp"
+              srcset="images/hero-900.webp 900w, images/hero-1800.webp 1800w"
+              sizes="(min-width: 900px) 46vw, 100vw"
+              width="1800"
+              height="2700"
+              alt="A single candle burning in a dark room"
+              fetchpriority="high"
+              decoding="async"
+            />
+            <figcaption><span>Batch 042</span><span>Fort Kochi</span></figcaption>
+          </figure>
+        </section>
+
+        <section class="band" aria-label="What every candle is">
+          <ul>
+            <li>Hand poured</li>
+            <li>Natural wax</li>
+            <li>60 hour burn</li>
+            <li>Refillable vessels</li>
+          </ul>
+        </section>
+
+        <section class="story" id="pour" data-story>
+          <div class="story-inner">
+            <div class="story-head">
+              <p class="eyebrow">The pour</p>
+              <div class="story-rail"><span data-story-rail></span></div>
+            </div>
+
+            <div class="scenes">
+              <article class="scene" data-scene>
+                <span class="scene-no">01</span>
+                <div>
+                  <p class="eyebrow">The pour</p>
+                  <h2 class="scene-title"><span class="mask"><span>Wax at sixty degrees,</span></span><span class="mask"><span>poured in one motion.</span></span></h2>
+                  <p class="scene-copy">
+                    Coconut and soy, melted in ten kilo lots. Each vessel is filled by hand and tapped
+                    twice to break the bubbles before it sets.
+                  </p>
+                </div>
+              </article>
+
+              <article class="scene" data-scene>
+                <span class="scene-no">02</span>
+                <div>
+                  <p class="eyebrow">The cure</p>
+                  <h2 class="scene-title"><span class="mask"><span>A week in the dark</span></span><span class="mask"><span>before a wick is lit.</span></span></h2>
+                  <p class="scene-copy">
+                    Fragrance needs time to bind to wax. Jars rest on a shelf, labelled by batch, until
+                    the scent stops moving.
+                  </p>
+                </div>
+              </article>
+
+              <article class="scene" data-scene>
+                <span class="scene-no">03</span>
+                <div>
+                  <p class="eyebrow">The burn</p>
+                  <h2 class="scene-title"><span class="mask"><span>Sixty hours, and the last</span></span><span class="mask"><span>hour smells like the first.</span></span></h2>
+                  <p class="scene-copy">
+                    A cotton wick, trimmed short, and a vessel heavy enough to hold the heat without
+                    cracking.
+                  </p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="gallery" id="collection" data-gallery>
+          <div class="gallery-head">
+            <p class="eyebrow">The collection</p>
+            <h2 class="section-title">Three scents for the year.</h2>
+          </div>
+
+          <div class="track" data-track>
+            <article class="panel" data-panel data-cursor="image">
+              <div class="panel-media">
+                <img src="images/scent-fig-900.webp" width="900" height="1350" alt="A lit candle in a frosted glass jar, photographed in low light" loading="lazy" decoding="async" />
+              </div>
+              <div class="panel-top"><span class="panel-no">01</span><span class="panel-size">220 g · 60 h</span></div>
+              <h3 class="panel-name">Monsoon Fig</h3>
+              <p class="panel-notes">Fig leaf / wet earth / cedar</p>
+              <div class="panel-foot"><span>₹2,400</span><span class="panel-link">Add to bag</span></div>
+            </article>
+
+            <article class="panel" data-panel data-cursor="image">
+              <div class="panel-media">
+                <img src="images/scent-vetiver-900.webp" width="900" height="1350" alt="A white candle on a pale table, soft daylight" loading="lazy" decoding="async" />
+              </div>
+              <div class="panel-top"><span class="panel-no">02</span><span class="panel-size">220 g · 60 h</span></div>
+              <h3 class="panel-name">Kerala Vetiver</h3>
+              <p class="panel-notes">Vetiver root / black tea / smoke</p>
+              <div class="panel-foot"><span>₹2,600</span><span class="panel-link">Add to bag</span></div>
+            </article>
+
+            <article class="panel" data-panel data-cursor="image">
+              <div class="panel-media">
+                <img src="images/scent-salt-900.webp" width="900" height="1196" alt="A candle in a dark vessel on a wooden holder" loading="lazy" decoding="async" />
+              </div>
+              <div class="panel-top"><span class="panel-no">03</span><span class="panel-size">220 g · 60 h</span></div>
+              <h3 class="panel-name">Coastal Salt</h3>
+              <p class="panel-notes">Sea salt / neroli / driftwood</p>
+              <div class="panel-foot"><span>₹2,200</span><span class="panel-link">Add to bag</span></div>
+            </article>
+          </div>
+          <p class="gallery-hint">Scroll to move sideways</p>
+        </section>
+
+        <section class="craft" id="craft" data-craft>
+          <div class="craft-copy">
+            <p class="eyebrow" data-reveal>The room</p>
+            <h2 class="section-title" data-reveal>Made in a room<br />with two windows.</h2>
+            <p class="craft-body" data-reveal>
+              Four people pour every batch in Fort Kochi. Wax arrives by the sack, fragrance is blended
+              in small lots, and each jar cures for a week before it is boxed. If a pour goes wrong it
+              does not leave the room.
+            </p>
+            <dl class="stats">
+              <div data-reveal>
+                <dt>Jars a week</dt>
+                <dd><span data-count="40">40</span></dd>
+              </div>
+              <div data-reveal>
+                <dt>Hours of burn</dt>
+                <dd><span data-count="60">60</span></dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="craft-media" data-reveal>
+            <figure class="craft-main" data-parallax data-cursor="image">
+              <img src="images/craft-pour-1100.webp" width="1100" height="733" alt="Wax being poured from a metal pitcher" loading="lazy" decoding="async" />
+            </figure>
+            <figure class="craft-inset" data-cursor="image">
+              <img src="images/craft-wick-1100.webp" width="1100" height="731" alt="Rows of freshly poured candles with their wicks set" loading="lazy" decoding="async" />
+            </figure>
+          </div>
+        </section>
+
+        <section class="quote">
+          <figure class="close-media" data-cursor="image" data-reveal>
+            <img src="images/close-1400.webp" width="1400" height="933" alt="Two hands cupped around a lit candle" loading="lazy" decoding="async" />
+          </figure>
+          <blockquote data-reveal>
+            <p>“The only candle I have bought twice. It smells like the rain starting.”</p>
+            <footer>Meera R. · Bengaluru</footer>
+          </blockquote>
+        </section>
+
+        <footer class="foot">
+          <div class="marquee" aria-hidden="true">
+            <div class="marquee-track" data-marquee>
+              <span>AUREA · SMALL BATCH · FORT KOCHI · POURED BY HAND · AUREA · SMALL BATCH · FORT KOCHI · POURED BY HAND · AUREA · SMALL BATCH · FORT KOCHI · POURED BY HAND · </span>
+              <span>AUREA · SMALL BATCH · FORT KOCHI · POURED BY HAND · AUREA · SMALL BATCH · FORT KOCHI · POURED BY HAND · AUREA · SMALL BATCH · FORT KOCHI · POURED BY HAND · </span>
+            </div>
+          </div>
+
+          <div class="foot-grid">
+            <div class="foot-brand">
+              <span class="foot-word">Aurea</span>
+              <p class="foot-note">
+                Candles poured by four people in a room with two windows.<br />Fort Kochi, Kerala.
+              </p>
+            </div>
+
+            <nav class="foot-col" aria-label="Collection">
+              <h2>Collection</h2>
+              <a href="#collection">Monsoon Fig</a>
+              <a href="#collection">Kerala Vetiver</a>
+              <a href="#collection">Coastal Salt</a>
+              <a href="#collection">Refills</a>
+            </nav>
+
+            <nav class="foot-col" aria-label="House">
+              <h2>The house</h2>
+              <a href="#pour">The pour</a>
+              <a href="#craft">The room</a>
+              <span>Stockists</span>
+              <span>Shipping and returns</span>
+            </nav>
+
+            <div class="foot-col">
+              <h2>Say hello</h2>
+              <a href="mailto:hello@aurea.example">hello@aurea.example</a>
+              <span>+91 484 000 0000</span>
+              <span>Instagram</span>
+            </div>
+          </div>
+
+          <div class="foot-base">
+            <span>© 2027 Aurea Home Fragrance</span>
+            <span>Photography under the Unsplash License, credits in the repository</span>
+            <a href="#top">Back to top</a>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <script src="vendor/gsap.min.js"></script>
+    <script src="vendor/ScrollTrigger.min.js"></script>
+    <script src="vendor/lenis.min.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>
