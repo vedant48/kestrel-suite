@@ -29,9 +29,9 @@ Every screenshot below is the deployed app on Vercel, signed in as the Aarambh a
 
 **Suite home.** One login for the whole suite, an app switcher between Stock and Orders, and a dashboard with live numbers: order value for the last 30 days, orders waiting for approval, approved orders waiting to be packed, products below their reorder level, order counts by status, top products, and the newest stock movements.
 
-**Kestrel Stock.** Products with SKU, price and reorder level, stocked across two warehouses. Every warehouse shows available and reserved units separately. Every change writes a stock movement with who did it, when, why, how many units, and the balance after. Search, category filter and pagination all run on the server.
+**Kestrel Stock.** Products with SKU, price and reorder level, stocked across two warehouses. Every warehouse shows available and reserved units separately. Every change writes a stock movement with who did it, when, why, how many units, and the balance after, and Stock history puts all of them in one paged list, newest first. Admins add and edit products from here. Search, category filter and pagination all run on the server.
 
-**Kestrel Orders.** Retail store customers, and orders with several products. Sales creates and submits; admin approves or rejects; warehouse packs and dispatches; anyone with the right role marks delivery. Each order carries a timeline: draft, submitted, approved, packed, dispatched, delivered, with rejected and cancelled sitting outside the happy path.
+**Kestrel Orders.** Retail store customers, and orders with several products. Admins add and edit customers; a customer's page lists what they have ordered and what it came to. Sales creates and submits, and can still change a draft; admin approves or rejects; warehouse packs and dispatches; anyone with the right role marks delivery. Each order carries a timeline: draft, submitted, approved, packed, dispatched, delivered, with rejected and cancelled sitting outside the happy path.
 
 **The rules that connect both apps** (section D of the brief, and the part to read first in the code):
 
@@ -186,7 +186,9 @@ npm run build       # production build
 npm run smoke       # boots the built app, signs in as each role and walks an order end to end
 ```
 
-The test file covers: approval reserves, dispatch deducts, rejection touches nothing, cancellation releases (from approved and from packed), a short line rolls the whole approval back, two simultaneous approvals for the last units leave exactly one winner, repeated approve and repeated dispatch are no-ops, another company's admin cannot read or approve the order, and a stock adjustment cannot take a shelf below zero.
+`tests/stock.test.ts` covers: approval reserves, dispatch deducts, rejection touches nothing, cancellation releases (from approved and from packed), a short line rolls the whole approval back, two simultaneous approvals for the last units leave exactly one winner, repeated approve and repeated dispatch are no-ops, another company's admin cannot read or approve the order, and a stock adjustment cannot take a shelf below zero.
+
+`tests/catalog.test.ts` covers the catalogue rules: a duplicate SKU is refused by name, a new product gets a stock row in every warehouse and a movement for its opening stock, a product with movements is archived instead of deleted while one without is deleted outright, a customer with orders cannot be deleted, a submitted order refuses editing, a draft's value is recomputed when a line changes, and a sales user is refused on both the product and customer endpoints.
 
 `npm run smoke` is the same rules through the real HTTP surface: it seeds a database, starts the built server, signs in as admin, sales and warehouse, takes an order from draft to delivered while checking the stock numbers after each step, and confirms the other company gets a 404.
 
@@ -206,9 +208,10 @@ The test file covers: approval reserves, dispatch deducts, rejection touches not
 
 - The assistant answers the common questions from keywords and the rest through a planner model. On a free model the planner is mostly right but not always: an unfamiliar question can still come back with no query, and then the assistant falls back to two default queries (low stock and order counts) and says plainly what it does not know. A paid model would be more reliable; the alternative is a wider set of keyword rules, which stops scaling once questions get specific.
 - `stock.adjust` lets an admin or warehouse user add or remove units with a free-text reason. There is no approval step for corrections, which a real system would want.
-- Order editing after submission is not implemented: an order is created, submitted, and then only moves forward or gets cancelled.
+- An order can only be edited while it is a draft. After submission it moves forward or is cancelled; there is no way back to draft, and no delete, because cancelling already releases the stock.
 - No pagination on the customer list (48 rows in the seed), and the assistant caps its result sets at 20 rows.
 - Atlas network access is open (`0.0.0.0/0`) because Vercel's serverless IPs are not fixed. A production deployment would use Atlas private endpoints.
+- An archived product cannot be un-archived from the UI. The flag is there and the list shows archived products, but restoring one would need a route and a button that the brief did not ask for.
 - The brand page is a landing page only: no cart, no checkout, no CMS.
 - The phone app needs a connection: there is no offline queue, so a dropped signal stops packing until it comes back. It also does only the two moves the floor needs, pack and dispatch; approving and cancelling stay on the web app.
 - The company-key screen has been tested end to end on the failure path (a bad key is rejected with the provider's message and nothing is stored) and on the permission path (a non-admin gets 403 on read and write). The success path has only been exercised against the app's own key, because a second real OpenRouter key was not available to test with.
