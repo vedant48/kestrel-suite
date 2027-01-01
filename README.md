@@ -209,7 +209,7 @@ The test file covers: approval reserves, dispatch deducts, rejection touches not
 ```
 src/
   app/
-    (suite)/            authenticated app: dashboard, inventory, orders, customers, assistant
+    (suite)/            authenticated app: dashboard, inventory (and stock history), orders, customers, assistant
     api/                route handlers (auth, products, stock, orders, customers, assistant)
     brand/              public Aurea landing page
     login/              sign-in screen and server action

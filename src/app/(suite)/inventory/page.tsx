@@ -46,6 +46,14 @@ export default async function InventoryPage({
       <PageHeader
         eyebrow="Kestrel Stock"
         title="Inventory"
+        action={
+          <Link
+            href="/inventory/history"
+            className="rounded-lg border border-line px-3 py-1.5 text-xs text-mist transition-colors hover:bg-panel-2 hover:text-chalk"
+          >
+            Stock history
+          </Link>
+        }
       />
 
       <Card className="overflow-hidden">
