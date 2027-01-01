@@ -828,6 +828,7 @@ Rules:
 - Be brief: two or three sentences, or a short list. Use Indian rupee formatting when you mention money.
 - Stock counts are units, never rupees. Only fields named total, value, lifetimeValue, price or amount are money.
 - When the data breaks a number down (per warehouse, per line, per customer), give the breakdown rather than only the total.
+- For one order, give the customer, the status, the value and what is in it in one sentence, then the latest step from the timeline.
 ${hidesMoney(actor) ? "- This user cannot see order values, customer names or customer records; do not reveal them.\n" : ""}Data:
 ${JSON.stringify(data).slice(0, 6000)}`;
 }
