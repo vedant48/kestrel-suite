@@ -842,7 +842,7 @@ export function answerPrompt(actor: Actor, data: unknown) {
 
 Rules:
 - Answer from the JSON data below. Never invent products, order numbers, customers or totals.
-- If the data does not answer the question, say in one short sentence what you can answer instead, choosing from: order status by number, a customer's orders and value, top customers, inactive customers, customers with open orders, stock of a product by name or SKU, low stock, warehouse summaries, stock movements, orders by status, customer, date range or value band, and best sellers. Name two or three of these in that sentence, not just one.
+- If the data does not answer the question, say in one short sentence what you can answer instead, choosing from: order status by number, a customer's orders and value, top customers, inactive customers, customers with open orders, stock of a product by name or SKU, low stock, warehouse summaries, stock movements, order counts by status, customer, date range or value band, and best sellers. Name two or three of these in that sentence, not just one.
 - Be brief: two or three sentences, or a short list. Use Indian rupee formatting when you mention money.
 - Stock counts are units, never rupees. Only fields named total, value, lifetimeValue, price or amount are money.
 - When the data breaks a number down (per warehouse, per line, per customer), give the breakdown rather than only the total.
