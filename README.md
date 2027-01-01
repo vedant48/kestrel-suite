@@ -50,6 +50,24 @@ Stock can never go below zero, two approvals racing for the last units cannot bo
 
 **Assistant key (admin).** Settings lets an admin paste the company's own OpenRouter key and pick the model it should use. The key is encrypted with AES-256-GCM under a key derived from `AUTH_SECRET` before it is stored, and the screen only ever shows the last four characters and the date it was saved; there is no path that returns it to a browser. Saving tests the exact key-and-model pair with one cheap call and refuses to store something that does not work, and the same test can be run again later from the screen. The assistant tries the company's model with the company's key, then the company's key with the fallback chain, then the app's key and chain, so a broken company key degrades instead of breaking. Every assistant usage row records which key paid and which model answered.
 
+## Warehouse app (Android)
+
+The packing floor does not sit at a desk, so the suite also ships a small Expo app in `mobile/`. It is warehouse-only: no assistant, no customers, no settings.
+
+- Download the APK: [Releases](https://github.com/vedant48/kestrel-suite/releases/latest) (`kestrel-warehouse-1.0.0.apk`)
+- Sign in with a warehouse account: `warehouse@aarambh.test` / `Kestrel@2027`
+
+It has three screens: the packing queue (approved orders, then packed ones), an order with its lines and timeline, and Pack and Dispatch buttons. Plus a product lookup showing available and reserved per warehouse.
+
+| | | |
+| --- | --- | --- |
+| ![Packing queue](docs/mobile/queue.png) | ![Order](docs/mobile/order.png) | ![Products](docs/mobile/products.png) |
+| The queue, oldest first | An order: lines, timeline, the next move | Available and reserved, per warehouse |
+
+The phone talks to the same server as the web app. `POST /api/mobile/auth` checks the password and refuses anyone who is not a warehouse user. Every other mobile route reads the role and company from that user's document rather than from the request, so a token cannot be edited to reach another company or to outlive a role change. Pack and dispatch call the same `packOrder` and `dispatchOrder` functions the web app uses, which means the status rule, the stock transaction and the error text are literally the same code on both.
+
+To build one: `git tag mobile-v1.0.0 && git push origin mobile-v1.0.0`. The workflow in `.github/workflows/android-release.yml` prebuilds the Android project, runs `assembleRelease`, names the file after the version in `mobile/app.json`, and attaches it to the GitHub Release. It is signed with the debug keystore that ships with the React Native template, which is enough to sideload; a Play Store build would need its own key.
+
 ## Stack
 
 - Next.js 16 (App Router, server components for reads, route handlers for writes), TypeScript
@@ -183,6 +201,7 @@ The test file covers: approval reserves, dispatch deducts, rejection touches not
 - No pagination on the customer list (48 rows in the seed), and the assistant caps its result sets at 20 rows.
 - Atlas network access is open (`0.0.0.0/0`) because Vercel's serverless IPs are not fixed. A production deployment would use Atlas private endpoints.
 - The brand page is a landing page only: no cart, no checkout, no CMS.
+- The phone app needs a connection: there is no offline queue, so a dropped signal stops packing until it comes back. It also does only the two moves the floor needs, pack and dispatch; approving and cancelling stay on the web app.
 - The company-key screen has been tested end to end on the failure path (a bad key is rejected with the provider's message and nothing is stored) and on the permission path (a non-admin gets 403 on read and write). The success path has only been exercised against the app's own key, because a second real OpenRouter key was not available to test with.
 
 ## Project layout
@@ -199,6 +218,8 @@ src/
     server/             db, session, permissions checks, stock, orders, queries, assistant
     types.ts            domain types shared by server and client
 docs/screenshots/       screenshots used above
+docs/mobile/            screenshots of the phone app
+mobile/                 Expo app for the warehouse, built into an APK by GitHub Actions
 scripts/
   seed.ts               two companies, catalogue, warehouses, order history
   smoke.mjs             end-to-end pass over the built app

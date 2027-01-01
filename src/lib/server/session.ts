@@ -1,6 +1,9 @@
 import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import type { Actor, Role } from "../types";
+import { Unauthorized } from "./auth-error";
+
+export { Unauthorized };
 import { ensureIndexes } from "./db";
 
 /**
@@ -19,12 +22,6 @@ export async function currentActor(): Promise<Actor | null> {
     companyId: new ObjectId(user.companyId),
     role: user.role as Role,
   };
-}
-
-export class Unauthorized extends Error {
-  constructor(message = "Sign in to continue.") {
-    super(message);
-  }
 }
 
 export async function requireActor(): Promise<Actor> {

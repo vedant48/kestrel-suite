@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { OrderFailure } from "./orders";
 import { StockFailure } from "./stock";
-import { Unauthorized } from "./session";
+import { Unauthorized } from "./auth-error";
 
 /**
  * One place that turns our own errors into HTTP responses, so every route

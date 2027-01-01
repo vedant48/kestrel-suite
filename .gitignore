@@ -8,3 +8,9 @@ out
 coverage
 
 tsconfig.tsbuildinfo
+
+mobile/node_modules
+mobile/android
+mobile/ios
+mobile/dist
+mobile/.expo
