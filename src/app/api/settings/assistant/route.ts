@@ -84,10 +84,12 @@ export async function PUT(request: Request) {
       await logProbe(actor, modelToTest, true);
     }
 
+    // An empty box means "leave my key alone" (clearing is the Remove button's
+    // job), so only a typed key is written.
     const saved = await saveCompanyAiSettings({
       companyId: actor.companyId,
       actorId: actor.userId,
-      apiKey: body.apiKey,
+      apiKey: typedKey || undefined,
       model: body.model,
     });
     return NextResponse.json(toPublicSettings(saved));
