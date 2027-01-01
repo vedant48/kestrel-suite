@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Input, Label, Select } from "@/components/ui/primitives";
+import { ProductCombobox } from "@/components/product-combobox";
 import { money } from "@/lib/format";
 
 interface ProductOption {
@@ -90,23 +91,17 @@ export function OrderForm({
             const warehouse = product?.warehouses.find((row) => row.warehouseId === line.warehouseId);
             return (
               <div key={line.key} className="grid gap-2 sm:grid-cols-[1fr_140px_100px_40px]">
-                <Select
+                <ProductCombobox
+                  products={products}
                   value={line.productId}
-                  onChange={(event) => {
-                    const next = byId.get(event.target.value);
+                  onChange={(productId) => {
+                    const next = byId.get(productId);
                     updateLine(line.key, {
-                      productId: event.target.value,
+                      productId,
                       warehouseId: next?.warehouses[0]?.warehouseId ?? "",
                     });
                   }}
-                >
-                  <option value="">Select a product</option>
-                  {products.map((option) => (
-                    <option key={option._id} value={option._id}>
-                      {option.name} ({option.sku})
-                    </option>
-                  ))}
-                </Select>
+                />
                 <Select
                   value={line.warehouseId}
                   onChange={(event) => updateLine(line.key, { warehouseId: event.target.value })}
@@ -193,8 +188,6 @@ export function OrderForm({
               Save as draft
             </Button>
           </div>
-          <p className="mt-3 text-[11px] text-dim">
-          </p>
         </Card>
       </div>
     </div>
