@@ -7,6 +7,7 @@ Built for the Epigroww Senior Full Stack Developer assignment.
 - Live app: https://kestrel-suite.vercel.app
 - Brand page: https://kestrel-suite.vercel.app/brand
 - Demo logins: see [Demo accounts](#demo-accounts)
+- Architecture: [docs/architecture.svg](docs/architecture.svg), one picture of how a request reaches the database
 
 ## Screenshots
 
@@ -80,6 +81,10 @@ To build one: `git tag mobile-v1.0.0 && git push origin mobile-v1.0.0`. The work
 - Deployed on Vercel, database on MongoDB Atlas free tier
 
 ## Architecture
+
+![Architecture: browser to route handlers to the stock rules to MongoDB](docs/architecture.svg)
+
+*The same shape as text, for a terminal or a diff:*
 
 ```
 Browser
